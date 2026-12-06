@@ -27,6 +27,20 @@ QString toString(const QList<char32_t> &w) {
   return s;
 }
 
+char32_t pickWeighted(const QList<char32_t> &units,
+                      const QList<double> &weights, QRandomGenerator &rng) {
+  double total = 0.0;
+  for (const double w : weights)
+    total += w;
+  double r = rng.generateDouble() * total;
+  for (qsizetype i = 0; i < units.size(); ++i) {
+    r -= weights[i];
+    if (r <= 0.0)
+      return units[i];
+  }
+  return units.last();
+}
+
 } // namespace
 
 bool Progress::load(const QString &path, QString &error) {
@@ -184,13 +198,29 @@ QList<char32_t> Progress::pool() const {
   return out;
 }
 
-QString Progress::lesson() const {
+double Progress::weight(const Session &s, char32_t ch) const {
+  const auto hit = findChar(m_keys, ch);
+  if (!hit)
+    return 1.0;
+  const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
+  if (st.recentCount == 0)
+    return 1.0;
+  double w = 1.0 + 10.0 * (1.0 - st.recentAccuracy());
+  if (st.samples > 0 && st.meanMs > m_targetMs)
+    w += qMin(3.0, st.meanMs / m_targetMs - 1.0);
+  return w;
+}
+
+QString Progress::lesson(const Session &s) const {
   if (!active())
     return QString();
-
   QRandomGenerator &rng = *QRandomGenerator::global();
   const QList<char32_t> units = pool();
   const Phase &f = m_flat[m_cur].phase;
+
+  QList<double> weights;
+  for (const char32_t ch : units)
+    weights.append(weight(s, ch));
 
   QList<char32_t> letters;
   for (const char32_t ch : units)
@@ -201,7 +231,6 @@ QString Progress::lesson() const {
   for (int w = 0; w < kWords; ++w) {
     const int len = 2 + rng.bounded(3);
     QList<char32_t> word;
-
     for (int attempt = 0; attempt < 60; ++attempt) {
       word.clear();
       const int guaranteed = rng.bounded(len);
@@ -209,13 +238,12 @@ QString Progress::lesson() const {
         if (i == guaranteed)
           word.append(rng.bounded(2) ? f.second : f.first);
         else
-          word.append(units[rng.bounded(static_cast<int>(units.size()))]);
+          word.append(pickWeighted(units, weights, rng));
       }
       if (validWord(word))
         break;
       word.clear();
     }
-
     if (word.isEmpty()) {
       if (!letters.isEmpty())
         word.append(letters[rng.bounded(static_cast<int>(letters.size()))]);

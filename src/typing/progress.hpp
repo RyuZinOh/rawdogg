@@ -25,7 +25,7 @@ public:
   bool gatePassed(const Session &s) const;
   QString gateReason(const Session &s) const;
   void advance();
-  QString lesson() const;
+  QString lesson(const Session &s) const;
 
   int current() const { return m_cur; }
   void setCurrent(int i) { m_cur = qBound(0, i, int(m_flat.size()) - 1); }
@@ -42,6 +42,7 @@ public:
   QList<UnitView> units(const Session &s) const;
 
 private:
+  double weight(const Session &s, char32_t ch) const;
   struct Entry {
     int stage;
     int index;

@@ -155,7 +155,7 @@ bool TypingController::loadPhases(const QString &path) {
 
 void TypingController::nextLesson() {
   m_missed = false;
-  m_session.setTarget(m_progress.lesson());
+  m_session.setTarget(m_progress.lesson(m_session));
   Q_EMIT targetChanged();
 }
 
