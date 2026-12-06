@@ -31,6 +31,8 @@ class Theme : public QObject {
   Q_PROPERTY(QColor modCapBorder MEMBER m_modCapBorder NOTIFY changed)
   Q_PROPERTY(QColor modCapText MEMBER m_modCapText NOTIFY changed)
 
+  Q_PROPERTY(QString uiFamily MEMBER m_uiFamily NOTIFY changed)
+  Q_PROPERTY(qreal uiScale MEMBER m_uiScale NOTIFY changed)
   Q_PROPERTY(QString fontFamily MEMBER m_fontFamily NOTIFY changed)
   Q_PROPERTY(qreal maxKeySize MEMBER m_maxKeySize NOTIFY changed)
   Q_PROPERTY(qreal keyRadius MEMBER m_keyRadius NOTIFY changed)
@@ -52,6 +54,8 @@ private:
   QColor m_missCap, m_missCapBorder;
   QColor m_modCap, m_modCapBorder, m_modCapText;
   QString m_fontFamily;
+  QString m_uiFamily;
+  qreal m_uiScale = 1.25;
   qreal m_maxKeySize = 52;
   qreal m_keyRadius = 6;
   QFileSystemWatcher m_watcher;

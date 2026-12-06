@@ -38,6 +38,8 @@ mod_cap_text = "#777777"
 
 [font]
 family = "Noto Sans Devanagari"
+ui = "Google Sans"
+scale = 1.25
 
 [keyboard]
 max_key_size = 52
@@ -169,6 +171,8 @@ void Theme::reload() {
   readColor(t, u"colors.mod_cap_text"_s, m_modCapText);
 
   readString(t, u"font.family"_s, m_fontFamily);
+  readString(t, u"font.ui"_s, m_uiFamily);
+  readNumber(t, u"font.scale"_s, m_uiScale);
   readNumber(t, u"keyboard.max_key_size"_s, m_maxKeySize);
   readNumber(t, u"keyboard.radius"_s, m_keyRadius);
 
