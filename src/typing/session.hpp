@@ -1,6 +1,8 @@
 #pragma once
 
 #include "keyboard/keymap.hpp"
+#include "typing/stats.hpp"
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -21,25 +23,32 @@ public:
   bool nextShift() const { return m_nextShift; }
   int errors() const { return m_errors; }
   bool finished() const { return m_pos >= m_target.size(); }
-  const QHash<int, int> &hits() const { return m_hits; }
-  const QHash<int, int> &misses() const { return m_misses; }
+  size_t pos() const { return m_pos; }
   bool typable() const { return m_unreachable.isEmpty(); }
   const QString &unreachable() const { return m_unreachable; }
+
+  const QHash<int, UnitStat> &stats() const { return m_stats; }
+  UnitStat stat(int evdev, bool shift) const {
+    return m_stats.value(unitKey(evdev, shift));
+  }
+  void setStats(QHash<int, UnitStat> stats) { m_stats = std::move(stats); }
+  void resetStats() { m_stats.clear(); }
 
 private:
   char32_t charFor(int evdev, bool shift) const;
   void updateNext();
   void validate();
 
-  QString m_unreachable;
   QList<KeyCap> m_keys;
   std::u32string m_target;
   QString m_targetText;
   QString m_typed;
+  QString m_unreachable;
   size_t m_pos = 0;
   int m_nextKey = -1;
   bool m_nextShift = false;
   int m_errors = 0;
-  QHash<int, int> m_hits;
-  QHash<int, int> m_misses;
+  QHash<int, UnitStat> m_stats;
+  QElapsedTimer m_clock;
+  qint64 m_lastHitMs = -1;
 };

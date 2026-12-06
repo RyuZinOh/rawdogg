@@ -16,6 +16,7 @@ class Theme : public QObject {
   Q_PROPERTY(QColor typedText MEMBER m_typedText NOTIFY changed)
   Q_PROPERTY(QColor statusText MEMBER m_statusText NOTIFY changed)
   Q_PROPERTY(QColor errorText MEMBER m_errorText NOTIFY changed)
+  Q_PROPERTY(QColor currentText MEMBER m_currentText NOTIFY changed)
 
   Q_PROPERTY(QColor cap MEMBER m_cap NOTIFY changed)
   Q_PROPERTY(QColor capBorder MEMBER m_capBorder NOTIFY changed)
@@ -44,7 +45,8 @@ Q_SIGNALS:
 private:
   void rewatch();
 
-  QColor m_background, m_targetText, m_typedText, m_statusText, m_errorText;
+  QColor m_background, m_targetText, m_typedText, m_currentText, m_statusText,
+      m_errorText;
   QColor m_cap, m_capBorder, m_capText, m_capShiftText;
   QColor m_nextCap, m_nextCapBorder, m_nextCapText;
   QColor m_missCap, m_missCapBorder;

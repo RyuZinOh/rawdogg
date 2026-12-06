@@ -2,7 +2,8 @@
 
 namespace {
 constexpr int kEvdevSpace = 57;
-}
+constexpr qint64 kMaxLatencyMs = 3000;
+} // namespace
 
 void Session::setKeys(QList<KeyCap> keys) {
   m_keys = std::move(keys);
@@ -34,8 +35,7 @@ void Session::restart() {
   m_pos = 0;
   m_typed.clear();
   m_errors = 0;
-  m_hits.clear();
-  m_misses.clear();
+  m_lastHitMs = -1;
   updateNext();
 }
 
@@ -56,16 +56,29 @@ Session::Result Session::press(int evdev, bool shift) {
   if (ch == 0)
     return Result::Ignored;
 
+  const int unit = m_nextKey >= 0 ? unitKey(m_nextKey, m_nextShift) : -1;
+
   if (ch == m_target[m_pos]) {
+    if (!m_clock.isValid())
+      m_clock.start();
+    const qint64 now = m_clock.elapsed();
+    double latency = -1.0;
+    if (m_lastHitMs >= 0 && now - m_lastHitMs <= kMaxLatencyMs)
+      latency = static_cast<double>(now - m_lastHitMs);
+
+    if (unit >= 0)
+      m_stats[unit].addHit(latency);
+
     m_typed += QString::fromUcs4(&ch, 1);
     ++m_pos;
-    ++m_hits[evdev];
+    m_lastHitMs = now;
     updateNext();
     return Result::Hit;
   }
 
   ++m_errors;
-  ++m_misses[evdev];
+  if (unit >= 0)
+    m_stats[unit].addMiss();
   return Result::Miss;
 }
 
@@ -74,7 +87,6 @@ void Session::updateNext() {
   m_nextShift = false;
   if (finished())
     return;
-
   const char32_t want = m_target[m_pos];
   if (want == U' ') {
     m_nextKey = kEvdevSpace;

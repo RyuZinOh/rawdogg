@@ -5,18 +5,39 @@ import rawdogg
 Window {
     id: win
     width: 960
-    height: 600
+    height: 640
     visible: true
     color: Theme.background
     title: "rawdogg"
 
-    readonly property real u: Math.max(36, Math.min(Theme.maxKeySize, width / 15.5, (height - 220) / 5))
+    readonly property real u: Math.max(36, Math.min(Theme.maxKeySize, width / 15.5, (height - 280) / 5))
 
+    function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderTarget(clusters, idx, missed, pending, done, error) {
+        let out = "";
+        for (let i = 0; i < clusters.length; ++i) {
+            const c = esc(clusters[i]);
+            if (i < idx)
+                out += "<font color='" + done + "'>" + c + "</font>";
+            else if (i === idx)
+                out += "<u><font color='" + (missed ? error : pending) + "'>" + c + "</font></u>";
+            else
+                out += "<font color='" + pending + "'>" + c + "</font>";
+        }
+        return out;
+    }
     TypingController {
         id: engine
         target: "सा सु से सो"
-        Component.onCompleted: setLayout("np")
+        Component.onCompleted: {
+            setLayout("np");
+            loadPhases("../data/np.toml");
+        }
         onLayoutError: m => console.log("layout error:", m)
+        onPhasesError: m => console.log("phases error:", m)
     }
 
     Item {
@@ -62,25 +83,35 @@ Window {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: engine.target
-            color: Theme.targetText
-            font.pixelSize: Math.min(48, win.height / 12)
-            font.family: Theme.fontFamily
+            visible: engine.training
+            text: engine.phaseLabel
+            color: Theme.statusText
+            font.pixelSize: 16
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: engine.typed
-            color: Theme.typedText
-            font.pixelSize: Math.min(48, win.height / 12)
+            textFormat: Text.StyledText
+            text: win.renderTarget(engine.clusters, engine.clusterIndex, engine.missed, Theme.targetText, Theme.typedText, Theme.errorText)
+            font.pixelSize: Math.min(56, win.height / 10)
             font.family: Theme.fontFamily
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             color: engine.typable ? Theme.statusText : Theme.errorText
-            font.pixelSize: 18
-            text: !engine.typable ? "not typable on this layout: " + engine.unreachable : engine.finished ? "done, errors: " + engine.errors : "next evdev: " + engine.nextKey + "  shift: " + engine.nextShift + "  errors: " + engine.errors
+            font.pixelSize: 16
+            text: !engine.typable ? "not typable on this layout: " + engine.unreachable : engine.finished ? "done, errors: " + engine.errors : "errors: " + engine.errors
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: engine.training
+            horizontalAlignment: Text.AlignHCenter
+            text: engine.gateSummary
+            color: Theme.statusText
+            font.pixelSize: 16
+            font.family: Theme.fontFamily
         }
 
         Item {
@@ -105,6 +136,7 @@ Window {
                     required property int misses
 
                     readonly property bool isNext: evdev === engine.nextKey
+                    readonly property bool isFocus: engine.training && (evdev === engine.focusKey1 || evdev === engine.focusKey2)
 
                     x: (board.rowOffset[row] + col) * win.u
                     y: row * win.u
@@ -112,8 +144,8 @@ Window {
                     height: win.u - 4
                     radius: Theme.keyRadius
                     color: isNext ? Theme.nextCap : misses > 0 ? Theme.missCap : Theme.cap
-                    border.color: isNext ? Theme.nextCapBorder : misses > 0 ? Theme.missCapBorder : Theme.capBorder
-                    border.width: isNext ? 2 : 1
+                    border.color: isNext ? Theme.nextCapBorder : isFocus ? Theme.capText : misses > 0 ? Theme.missCapBorder : Theme.capBorder
+                    border.width: isNext || isFocus ? 2 : 1
 
                     Text {
                         anchors.left: parent.left

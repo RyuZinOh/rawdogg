@@ -16,6 +16,7 @@ constexpr const char *kDefaults = R"toml([colors]
 background = "#111111"
 target_text = "#666666"
 typed_text = "#66cc66"
+current_text = "#ffffff"
 status_text = "#999999"
 error_text = "#cc6666"
 
@@ -147,6 +148,7 @@ void Theme::reload() {
   readColor(t, u"colors.background"_s, m_background);
   readColor(t, u"colors.target_text"_s, m_targetText);
   readColor(t, u"colors.typed_text"_s, m_typedText);
+  readColor(t, u"colors.current_text"_s, m_currentText);
   readColor(t, u"colors.status_text"_s, m_statusText);
   readColor(t, u"colors.error_text"_s, m_errorText);
 

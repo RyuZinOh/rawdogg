@@ -1,6 +1,7 @@
 #pragma once
 
 #include "keyboard/keymap.hpp"
+#include "typing/stats.hpp"
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>
@@ -27,10 +28,9 @@ public:
   QHash<int, QByteArray> roleNames() const override;
 
   void setKeys(const QList<KeyCap> &keys);
-  void setStats(const QHash<int, int> &hits, const QHash<int, int> &misses);
+  void setStats(const QHash<int, UnitStat> &stats);
 
 private:
   QList<KeyCap> m_keys;
-  QHash<int, int> m_hits;
-  QHash<int, int> m_misses;
+  QHash<int, UnitStat> m_stats;
 };

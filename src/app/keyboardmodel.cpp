@@ -43,9 +43,11 @@ QVariant KeyboardModel::data(const QModelIndex &index, int role) const {
   case ShiftedRole:
     return label(k.shifted);
   case HitsRole:
-    return m_hits.value(evdev);
+    return m_stats.value(unitKey(evdev, false)).hits +
+           m_stats.value(unitKey(evdev, true)).hits;
   case MissesRole:
-    return m_misses.value(evdev);
+    return m_stats.value(unitKey(evdev, false)).misses +
+           m_stats.value(unitKey(evdev, true)).misses;
   default:
     return QVariant();
   }
@@ -65,10 +67,8 @@ void KeyboardModel::setKeys(const QList<KeyCap> &keys) {
   endResetModel();
 }
 
-void KeyboardModel::setStats(const QHash<int, int> &hits,
-                             const QHash<int, int> &misses) {
-  m_hits = hits;
-  m_misses = misses;
+void KeyboardModel::setStats(const QHash<int, UnitStat> &stats) {
+  m_stats = stats;
   if (m_keys.isEmpty())
     return;
   Q_EMIT dataChanged(index(0), index(rowCount() - 1), {HitsRole, MissesRole});
