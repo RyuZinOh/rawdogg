@@ -7,10 +7,10 @@ Window {
     width: 960
     height: 600
     visible: true
-    color: "#111111"
+    color: Theme.background
     title: "rawdogg"
 
-    readonly property real u: Math.max(36, Math.min(52, width / 15.5, (height - 220) / 5))
+    readonly property real u: Math.max(36, Math.min(Theme.maxKeySize, width / 15.5, (height - 220) / 5))
 
     TypingController {
         id: engine
@@ -44,14 +44,14 @@ Window {
         y: gy * win.u
         width: gw * win.u - 4
         height: win.u - 4
-        radius: 6
-        color: active ? "#2a7a4a" : "#161616"
-        border.color: active ? "#6c6" : "#2a2a2a"
+        radius: Theme.keyRadius
+        color: active ? Theme.nextCap : Theme.modCap
+        border.color: active ? Theme.nextCapBorder : Theme.modCapBorder
         border.width: active ? 2 : 1
         Text {
             anchors.centerIn: parent
             text: parent.label
-            color: parent.active ? "#fff" : "#777"
+            color: parent.active ? Theme.nextCapText : Theme.modCapText
             font.pixelSize: Math.round(win.u * 0.22)
         }
     }
@@ -63,22 +63,22 @@ Window {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: engine.target
-            color: "#666"
+            color: Theme.targetText
             font.pixelSize: Math.min(48, win.height / 12)
-            font.family: "Noto Sans Devanagari"
+            font.family: Theme.fontFamily
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: engine.typed
-            color: "#6c6"
+            color: Theme.typedText
             font.pixelSize: Math.min(48, win.height / 12)
-            font.family: "Noto Sans Devanagari"
+            font.family: Theme.fontFamily
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            color: engine.typable ? "#999" : "#c66"
+            color: engine.typable ? Theme.statusText : Theme.errorText
             font.pixelSize: 18
             text: !engine.typable ? "not typable on this layout: " + engine.unreachable : engine.finished ? "done, errors: " + engine.errors : "next evdev: " + engine.nextKey + "  shift: " + engine.nextShift + "  errors: " + engine.errors
         }
@@ -110,9 +110,9 @@ Window {
                     y: row * win.u
                     width: win.u - 4
                     height: win.u - 4
-                    radius: 6
-                    color: isNext ? "#2a7a4a" : misses > 0 ? "#2a1717" : "#1c1c1c"
-                    border.color: isNext ? "#6c6" : misses > 0 ? "#a44" : "#333"
+                    radius: Theme.keyRadius
+                    color: isNext ? Theme.nextCap : misses > 0 ? Theme.missCap : Theme.cap
+                    border.color: isNext ? Theme.nextCapBorder : misses > 0 ? Theme.missCapBorder : Theme.capBorder
                     border.width: isNext ? 2 : 1
 
                     Text {
@@ -120,9 +120,9 @@ Window {
                         anchors.top: parent.top
                         anchors.margins: 5
                         text: cap.shifted
-                        color: engine.nextShift && cap.isNext ? "#fff" : "#999"
+                        color: engine.nextShift && cap.isNext ? Theme.nextCapText : Theme.capShiftText
                         font.pixelSize: Math.round(win.u * 0.3)
-                        font.family: "Noto Sans Devanagari"
+                        font.family: Theme.fontFamily
                     }
 
                     Text {
@@ -130,9 +130,9 @@ Window {
                         anchors.bottom: parent.bottom
                         anchors.margins: 5
                         text: cap.base
-                        color: cap.isNext && !engine.nextShift ? "#fff" : "#ccc"
+                        color: cap.isNext && !engine.nextShift ? Theme.nextCapText : Theme.capText
                         font.pixelSize: Math.round(win.u * 0.42)
-                        font.family: "Noto Sans Devanagari"
+                        font.family: Theme.fontFamily
                     }
                 }
             }
