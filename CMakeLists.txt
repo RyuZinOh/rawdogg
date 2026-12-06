@@ -13,6 +13,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 
 qt_standard_project_setup(REQUIRES 6.12)
 
@@ -39,7 +41,10 @@ qt_add_qml_module(rawdogg
     SOURCES ${CPP_SOURCES}
 )
 
-target_include_directories(rawdogg PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(rawdogg PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/app"
+)
 
 target_compile_definitions(rawdogg PRIVATE
     RAWDOGG_VERSION="${PROJECT_VERSION}"
@@ -66,6 +71,7 @@ target_link_libraries(rawdogg PRIVATE
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    PkgConfig::XKBCOMMON
 )
 
 install(TARGETS rawdogg RUNTIME DESTINATION bin)
