@@ -19,15 +19,13 @@ Window {
     TypingController {
         id: ctl
         target: "सा सु से सो"
-        Component.onCompleted: {
-            setLayout("np");
-            loadPhases(":/qt/qml/rawdogg/data/np.toml", ":/qt/qml/rawdogg/data/words_np.toml");
-        }
+        Component.onCompleted: restoreLayout()
         onLayoutError: m => console.log("layout error:", m)
         onPhasesError: m => console.log("phases error:", m)
     }
 
     Item {
+        id: input
         anchors.fill: parent
         focus: true
         Keys.onPressed: e => {
@@ -55,12 +53,18 @@ Window {
     StatsHeader {
         id: header
         engine: ctl
+        onLayoutClicked: picker.open()
         anchors.top: parent.top
         anchors.topMargin: 28
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
+    }
+    LayoutPicker {
+        id: picker
+        engine: ctl
+        onClosed: input.forceActiveFocus()
     }
 
     KeyStrip {

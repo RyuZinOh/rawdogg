@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/keyboardmodel.hpp"
+#include "keyboard/layouts.hpp"
 #include "storage/store.hpp"
 #include "typing/progress.hpp"
 #include "typing/session.hpp"
@@ -48,6 +49,9 @@ class TypingController : public QObject {
       double dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY historyChanged)
   Q_PROPERTY(QString lastResult READ lastResult NOTIFY progressChanged)
   Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY progressChanged)
+  Q_PROPERTY(QVariantList layouts READ layouts CONSTANT)
+  Q_PROPERTY(QString layoutId READ layoutId NOTIFY layoutChanged)
+  Q_PROPERTY(QString layoutLabel READ layoutLabel NOTIFY layoutChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -91,6 +95,12 @@ public:
 
   void setDailyGoal(double minutes);
   void setTarget(const QString &text);
+  QVariantList layouts() const { return m_layoutList; }
+  QString layoutId() const { return m_layout; }
+  QString layoutLabel() const { return m_layoutTitle; }
+  Q_INVOKABLE bool selectLayout(const QString &layout,
+                                const QString &variant = QString());
+  Q_INVOKABLE void restoreLayout();
   Q_INVOKABLE bool setLayout(const QString &layout,
                              const QString &variant = QString());
   Q_INVOKABLE bool loadPhases(const QString &path,
@@ -105,6 +115,7 @@ Q_SIGNALS:
   void layoutError(const QString &message);
   void phasesError(const QString &message);
   void historyChanged();
+  void layoutChanged();
 
 private:
   void rebuildClusters();
@@ -130,4 +141,12 @@ private:
   bool m_missed = false;
   QString m_lastResult;
   bool m_lastPassed = false;
+
+  void loadCurriculum();
+  QString freeTarget() const;
+  QVariantList m_layoutList;
+  QList<LayoutInfo> m_available;
+  QList<KeyCap> m_keys;
+  QString m_layoutCode;
+  QString m_layoutTitle;
 };

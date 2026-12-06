@@ -39,6 +39,13 @@ public:
     m_complete = i >= m_flat.size();
     m_cur = qBound(0, i, static_cast<int>(m_flat.size()) - 1);
   }
+  void clear() {
+    m_stages.clear();
+    m_flat.clear();
+    m_words.clear();
+    m_cur = 0;
+    m_complete = false;
+  }
 
   struct UnitView {
     char32_t ch = 0;

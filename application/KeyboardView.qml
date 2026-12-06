@@ -34,8 +34,8 @@ Item {
             width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
-            color: isNext ? Theme.nextCap : Theme.cap
-            border.color: isNext ? Theme.nextCapBorder : Theme.capBorder
+            color: isNext ? (root.engine.missed ? Theme.missCap : Theme.nextCap) : Theme.cap
+            border.color: isNext ? (root.engine.missed ? Theme.missCapBorder : Theme.nextCapBorder) : Theme.capBorder
             border.width: isNext ? 2 : 1
 
             Text {

@@ -91,6 +91,23 @@ void Store::saveInt(const QString &key, int value) {
   run(q);
 }
 
+QString Store::loadText(const QString &key, const QString &fallback) {
+  QSqlQuery q(m_db);
+  q.prepare(u"SELECT value FROM meta WHERE key = ?"_s);
+  q.addBindValue(key);
+  if (run(q) && q.next())
+    return q.value(0).toString();
+  return fallback;
+}
+
+void Store::saveText(const QString &key, const QString &value) {
+  QSqlQuery q(m_db);
+  q.prepare(u"INSERT OR REPLACE INTO meta VALUES(?,?)"_s);
+  q.addBindValue(key);
+  q.addBindValue(value);
+  run(q);
+}
+
 QHash<int, UnitStat> Store::loadStats(const QString &layout) {
   QHash<int, UnitStat> out;
   QSqlQuery q(m_db);

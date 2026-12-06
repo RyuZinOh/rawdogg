@@ -12,6 +12,8 @@ public:
   void saveStats(const QString &layout, const QHash<int, UnitStat> &stats);
   int loadInt(const QString &key, int fallback);
   void saveInt(const QString &key, int value);
+  QString loadText(const QString &key, const QString &fallback);
+  void saveText(const QString &key, const QString &value);
   void clear(const QString &layout);
   void logLesson(const QString &layout, int phase, double wpm, double acc,
                  double secs, bool passed);

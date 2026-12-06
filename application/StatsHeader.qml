@@ -4,6 +4,7 @@ import rawdogg
 Item {
     id: root
     required property TypingController engine
+    signal layoutClicked
 
     height: 48
 
@@ -37,6 +38,13 @@ Item {
     Column {
         anchors.right: parent.right
         spacing: 2
+
+        StepText {
+            anchors.right: parent.right
+            text: root.engine.layoutLabel + "  ▾"
+            font.pixelSize: 14 * Theme.uiScale
+            onClicked: root.layoutClicked()
+        }
 
         Text {
             font.family: Theme.uiFamily

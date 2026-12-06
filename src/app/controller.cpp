@@ -1,5 +1,6 @@
 #include "app/controller.hpp"
 #include "keyboard/keymap.hpp"
+#include <QFile>
 #include <QFileInfo>
 #include <QList>
 #include <QTextBoundaryFinder>
@@ -39,6 +40,15 @@ TypingController::TypingController(QObject *parent)
   m_store.open();
   m_progress.setTargetWpm(m_store.loadInt(u"targetWpm"_s, 15));
   m_dailyGoal = m_store.loadInt(u"dailyGoal"_s, 10);
+  m_available = availableLayouts();
+  for (const LayoutInfo &l : m_available) {
+    QVariantMap m;
+    m.insert(u"layout"_s, l.layout);
+    m.insert(u"variant"_s, l.variant);
+    m.insert(u"title"_s, l.title);
+    m.insert(u"key"_s, l.key());
+    m_layoutList.append(m);
+  }
 }
 
 void TypingController::rebuildClusters() {
@@ -115,17 +125,23 @@ bool TypingController::setLayout(const QString &layout,
     Q_EMIT layoutError(err);
     return false;
   }
+  m_layoutCode = layout;
   m_layout = variant.isEmpty() ? layout : layout + u"-"_s + variant;
+  m_layoutTitle = m_layout;
+  for (const LayoutInfo &l : m_available)
+    if (l.key() == m_layout)
+      m_layoutTitle = l.title;
+  m_keys = keys;
   m_keyModel.setKeys(keys);
   m_progress.setKeys(keys);
   m_session.setKeys(std::move(keys));
   m_session.setStats(m_store.loadStats(m_layout));
   m_keyModel.setStats(m_session.stats());
   refreshHistory();
+  Q_EMIT layoutChanged();
   Q_EMIT progressChanged();
   return true;
 }
-
 bool TypingController::loadPhases(const QString &path,
                                   const QString &wordsPath) {
   QString err;
@@ -220,7 +236,53 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
     m_store.logLesson(m_layout, phase, m_lastWpm, acc, secs, passed);
     refreshHistory();
     nextLesson();
+  } else if (m_session.finished()) {
+    m_session.restart();
   }
   m_keyModel.setStats(m_session.stats());
   Q_EMIT progressChanged();
+}
+
+bool TypingController::selectLayout(const QString &layout,
+                                    const QString &variant) {
+  if (!setLayout(layout, variant))
+    return false;
+  m_store.saveText(u"layout"_s, layout);
+  m_store.saveText(u"variant"_s, variant);
+  loadCurriculum();
+  return true;
+}
+
+void TypingController::restoreLayout() {
+  const QString layout = m_store.loadText(u"layout"_s, u"np"_s);
+  const QString variant = m_store.loadText(u"variant"_s, QString());
+  if (!selectLayout(layout, variant))
+    selectLayout(u"np"_s);
+}
+
+void TypingController::loadCurriculum() {
+  m_progress.clear();
+  m_phasesFile.clear();
+  m_lastResult.clear();
+  m_lastPassed = false;
+  const QString dir = u":/qt/qml/rawdogg/data/"_s;
+  const QString phases = dir + m_layoutCode + u".toml"_s;
+  const QString words = dir + u"words_"_s + m_layoutCode + u".toml"_s;
+  if (QFile::exists(phases))
+    loadPhases(phases, QFile::exists(words) ? words : QString());
+  if (!m_progress.active())
+    setTarget(freeTarget());
+  Q_EMIT progressChanged();
+}
+
+QString TypingController::freeTarget() const {
+  QStringList letters;
+  for (const KeyCap &k : m_keys)
+    if (k.row == 2 && k.base != 0 && !QChar::isMark(k.base) &&
+        QChar::isPrint(k.base))
+      letters << QString::fromUcs4(&k.base, 1);
+  QStringList words;
+  for (qsizetype i = 0; i + 3 <= letters.size(); ++i)
+    words << letters.mid(i, 3).join(QString());
+  return words.join(u' ');
 }
