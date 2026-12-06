@@ -48,6 +48,8 @@ Window {
         focus: true
         Keys.onPressed: e => {
             e.accepted = true;
+            if (e.isAutoRepeat)
+                return;
             if (e.key === Qt.Key_Escape) {
                 engine.restart();
                 return;
@@ -250,31 +252,23 @@ Window {
             Text {
                 color: Theme.capText
                 font.pixelSize: 16
-                text: engine.dailyMinutes.toFixed(1) + " / " + Math.round(engine.dailyGoal) + " min"
+                text: "  " + engine.dailyMinutes.toFixed(1) + " / " + Math.round(engine.dailyGoal) + " min  "
             }
             StepText {
                 text: "+"
                 onClicked: engine.dailyGoal += 5
             }
-            Row {
-                spacing: 14
-                Text {
-                    color: Theme.capText
-                    font.pixelSize: 16
-                    text: engine.dailyMinutes.toFixed(1) + " / " + engine.dailyGoal + " min"
-                }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 240
+                height: 8
+                radius: 4
+                color: Theme.cap
                 Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 240
-                    height: 8
+                    width: parent.width * Math.min(1, engine.dailyMinutes / engine.dailyGoal)
+                    height: parent.height
                     radius: 4
-                    color: Theme.cap
-                    Rectangle {
-                        width: parent.width * Math.min(1, engine.dailyMinutes / engine.dailyGoal)
-                        height: parent.height
-                        radius: 4
-                        color: Theme.typedText
-                    }
+                    color: Theme.typedText
                 }
             }
         }

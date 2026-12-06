@@ -15,6 +15,9 @@ void Session::setKeys(QList<KeyCap> keys) {
 void Session::setTarget(const QString &text) {
   m_targetText = text;
   m_target = text.toStdU32String();
+  m_chars.assign(m_target.size() + 1, 0);
+  for (size_t i = 0; i < m_target.size(); ++i)
+    m_chars[i + 1] = m_chars[i] + (QChar::isMark(m_target[i]) ? 0 : 1);
   validate();
   restart();
 }

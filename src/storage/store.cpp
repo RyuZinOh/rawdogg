@@ -1,10 +1,30 @@
 #include "storage/store.hpp"
+#include <QDebug>
 #include <QDir>
+#include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
+
+namespace {
+
+bool run(QSqlQuery &q, const QString &sql) {
+  if (q.exec(sql))
+    return true;
+  qWarning() << "sql failed:" << q.lastError().text() << "|" << sql;
+  return false;
+}
+
+bool run(QSqlQuery &q) {
+  if (q.exec())
+    return true;
+  qWarning() << "sql failed:" << q.lastError().text() << "|" << q.lastQuery();
+  return false;
+}
+
+} // namespace
 
 bool Store::open() {
   const QString dir =
@@ -13,27 +33,30 @@ bool Store::open() {
   QDir().mkpath(dir);
   m_db = QSqlDatabase::addDatabase(u"QSQLITE"_s, u"rawdogg"_s);
   m_db.setDatabaseName(dir + u"/progress.db"_s);
-  if (!m_db.open())
+  if (!m_db.open()) {
+    qWarning() << "cannot open db:" << m_db.lastError().text();
     return false;
-
+  }
   QSqlQuery q(m_db);
-  q.exec(u"PRAGMA journal_mode=WAL"_s);
-  q.exec(u"CREATE TABLE IF NOT EXISTS meta("
-         "key TEXT PRIMARY KEY, value INTEGER)"_s);
-  q.exec(u"CREATE TABLE IF NOT EXISTS unit_stats("
-         "layout TEXT, unit INTEGER, hits INTEGER, misses INTEGER,"
-         "samples INTEGER, mean_ms REAL, recent INTEGER,"
-         "recent_count INTEGER, PRIMARY KEY(layout, unit))"_s);
-  q.exec(u"CREATE TABLE IF NOT EXISTS lessons("
-         "id INTEGER PRIMARY KEY, ts INTEGER, layout TEXT,"
-         "phase INTEGER, wpm REAL, passed INTEGER)"_s);
+  bool ok = true;
+  ok &= run(q, u"PRAGMA journal_mode=WAL"_s);
+  ok &= run(q, u"CREATE TABLE IF NOT EXISTS meta("
+               "key TEXT PRIMARY KEY, value INTEGER)"_s);
+  ok &= run(q, u"CREATE TABLE IF NOT EXISTS unit_stats("
+               "layout TEXT, unit INTEGER, hits INTEGER, misses INTEGER,"
+               "samples INTEGER, mean_ms REAL, recent INTEGER,"
+               "recent_count INTEGER, PRIMARY KEY(layout, unit))"_s);
+  ok &= run(q, u"CREATE TABLE IF NOT EXISTS lessons("
+               "id INTEGER PRIMARY KEY, ts INTEGER, layout TEXT,"
+               "phase INTEGER, wpm REAL, passed INTEGER)"_s);
   if (m_db.record(u"lessons"_s).indexOf(u"acc"_s) < 0)
-    q.exec(u"ALTER TABLE lessons ADD COLUMN acc REAL DEFAULT 0"_s);
+    ok &= run(q, u"ALTER TABLE lessons ADD COLUMN acc REAL DEFAULT 0"_s);
   if (m_db.record(u"lessons"_s).indexOf(u"secs"_s) < 0)
-    q.exec(u"ALTER TABLE lessons ADD COLUMN secs REAL DEFAULT 0"_s);
+    ok &= run(q, u"ALTER TABLE lessons ADD COLUMN secs REAL DEFAULT 0"_s);
   if (m_db.record(u"unit_stats"_s).indexOf(u"best_wpm"_s) < 0)
-    q.exec(u"ALTER TABLE unit_stats ADD COLUMN best_wpm REAL DEFAULT 0"_s);
-  return true;
+    ok &=
+        run(q, u"ALTER TABLE unit_stats ADD COLUMN best_wpm REAL DEFAULT 0"_s);
+  return ok;
 }
 
 QList<double> Store::recentWpm(const QString &layout, int limit,
@@ -45,7 +68,7 @@ QList<double> Store::recentWpm(const QString &layout, int limit,
   q.addBindValue(layout);
   q.addBindValue(limit);
   q.addBindValue(offset);
-  if (q.exec())
+  if (run(q))
     while (q.next())
       out.append(q.value(0).toDouble());
   return out;
@@ -55,7 +78,7 @@ int Store::loadInt(const QString &key, int fallback) {
   QSqlQuery q(m_db);
   q.prepare(u"SELECT value FROM meta WHERE key = ?"_s);
   q.addBindValue(key);
-  if (q.exec() && q.next())
+  if (run(q) && q.next())
     return q.value(0).toInt();
   return fallback;
 }
@@ -65,7 +88,7 @@ void Store::saveInt(const QString &key, int value) {
   q.prepare(u"INSERT OR REPLACE INTO meta VALUES(?,?)"_s);
   q.addBindValue(key);
   q.addBindValue(value);
-  q.exec();
+  run(q);
 }
 
 QHash<int, UnitStat> Store::loadStats(const QString &layout) {
@@ -74,7 +97,7 @@ QHash<int, UnitStat> Store::loadStats(const QString &layout) {
   q.prepare(u"SELECT unit, hits, misses, samples, mean_ms, recent, "
             "recent_count, best_wpm FROM unit_stats WHERE layout = ?"_s);
   q.addBindValue(layout);
-  if (!q.exec())
+  if (!run(q))
     return out;
   while (q.next()) {
     UnitStat s;
@@ -92,7 +115,10 @@ QHash<int, UnitStat> Store::loadStats(const QString &layout) {
 
 void Store::saveStats(const QString &layout,
                       const QHash<int, UnitStat> &stats) {
-  m_db.transaction();
+  if (!m_db.transaction()) {
+    qWarning() << "transaction failed:" << m_db.lastError().text();
+    return;
+  }
   QSqlQuery q(m_db);
   q.prepare(u"INSERT OR REPLACE INTO unit_stats(layout, unit, hits, misses, "
             "samples, mean_ms, recent, recent_count, best_wpm) "
@@ -108,9 +134,13 @@ void Store::saveStats(const QString &layout,
     q.addBindValue(static_cast<qlonglong>(s.recent));
     q.addBindValue(s.recentCount);
     q.addBindValue(s.bestWpm);
-    q.exec();
+    if (!run(q)) {
+      m_db.rollback();
+      return;
+    }
   }
-  m_db.commit();
+  if (!m_db.commit())
+    qWarning() << "commit failed:" << m_db.lastError().text();
 }
 
 void Store::logLesson(const QString &layout, int phase, double wpm, double acc,
@@ -124,13 +154,14 @@ void Store::logLesson(const QString &layout, int phase, double wpm, double acc,
   q.addBindValue(acc);
   q.addBindValue(secs);
   q.addBindValue(passed ? 1 : 0);
-  q.exec();
+  run(q);
 }
+
 void Store::clear(const QString &layout) {
   QSqlQuery q(m_db);
   q.prepare(u"DELETE FROM unit_stats WHERE layout = ?"_s);
   q.addBindValue(layout);
-  q.exec();
+  run(q);
 }
 
 QList<double> Store::recentAcc(const QString &layout, int limit,
@@ -142,7 +173,7 @@ QList<double> Store::recentAcc(const QString &layout, int limit,
   q.addBindValue(layout);
   q.addBindValue(limit);
   q.addBindValue(offset);
-  if (q.exec())
+  if (run(q))
     while (q.next())
       out.append(q.value(0).toDouble());
   return out;
@@ -150,7 +181,7 @@ QList<double> Store::recentAcc(const QString &layout, int limit,
 
 double Store::todaySeconds() const {
   QSqlQuery q(m_db);
-  if (q.exec(u"SELECT COALESCE(SUM(secs), 0) FROM lessons WHERE ts >= "
+  if (run(q, u"SELECT COALESCE(SUM(secs), 0) FROM lessons WHERE ts >= "
              "strftime('%s','now','localtime','start of day','utc')"_s) &&
       q.next())
     return q.value(0).toDouble();

@@ -62,7 +62,7 @@ public:
   QString unreachable() const { return m_session.unreachable(); }
   QAbstractItemModel *keys() { return &m_keyModel; }
 
-  QStringList clusters() const;
+  QStringList clusters() const { return m_clusters; }
   QVariantList strip() const;
   int clusterIndex() const;
   QList<int> clusterStates() const;
@@ -107,6 +107,9 @@ Q_SIGNALS:
   void historyChanged();
 
 private:
+  void rebuildClusters();
+  QStringList m_clusters;
+  QList<int> m_clusterCps;
   void nextLesson();
   QString phaseKey() const;
   void refreshHistory();

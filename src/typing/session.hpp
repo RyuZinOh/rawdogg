@@ -1,6 +1,7 @@
 #pragma once
 #include "keyboard/keymap.hpp"
 #include "typing/stats.hpp"
+#include <QChar>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QList>
@@ -34,9 +35,12 @@ public:
   void setStats(QHash<int, UnitStat> stats) { m_stats = std::move(stats); }
   void resetStats() { m_stats.clear(); }
   double wpm() const {
-    if (m_startMs < 0 || m_pos < 2 || m_endMs <= m_startMs)
+    if (m_startMs < 0 || m_endMs <= m_startMs || m_pos >= m_chars.size())
       return 0.0;
-    return (static_cast<double>(m_pos) - 1.0) / 5.0 /
+    const int n = m_chars[m_pos];
+    if (n < 2)
+      return 0.0;
+    return (n - 1.0) / 5.0 /
            (static_cast<double>(m_endMs - m_startMs) / 60000.0);
   }
   double seconds() const {
@@ -53,6 +57,7 @@ public:
   }
 
 private:
+  std::vector<int> m_chars;
   char32_t charFor(int evdev, bool shift) const;
   void updateNext();
   void validate();

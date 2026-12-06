@@ -23,12 +23,6 @@ QList<qsizetype> clusterStarts(const QString &text) {
   return starts;
 }
 
-qsizetype utf16Index(const QString &text, size_t codePoints) {
-  qsizetype idx = 0;
-  for (size_t i = 0; i < codePoints && idx < text.size(); ++i)
-    idx += text[idx].isHighSurrogate() ? 2 : 1;
-  return idx;
-}
 static double mean(const QList<double> &v) {
   if (v.isEmpty())
     return 0.0;
@@ -47,52 +41,44 @@ TypingController::TypingController(QObject *parent)
   m_dailyGoal = m_store.loadInt(u"dailyGoal"_s, 10);
 }
 
-QStringList TypingController::clusters() const {
+void TypingController::rebuildClusters() {
+  m_clusters.clear();
+  m_clusterCps.clear();
   const QString &t = m_session.target();
   const QList<qsizetype> starts = clusterStarts(t);
-  QStringList out;
   for (qsizetype i = 0; i < starts.size(); ++i) {
     const qsizetype end = i + 1 < starts.size() ? starts[i + 1] : t.size();
-    out << t.mid(starts[i], end - starts[i]);
+    const QString c = t.mid(starts[i], end - starts[i]);
+    m_clusters << c;
+    m_clusterCps << static_cast<int>(c.toUcs4().size());
   }
-  return out;
 }
 
 int TypingController::clusterIndex() const {
-  const QString &t = m_session.target();
-  const QList<qsizetype> starts = clusterStarts(t);
-  const qsizetype idx = utf16Index(t, m_session.pos());
-  if (idx >= t.size())
-    return static_cast<int>(starts.size());
-  int cur = 0;
-  for (qsizetype i = 0; i < starts.size(); ++i)
-    if (starts[i] <= idx)
-      cur = static_cast<int>(i);
-  return cur;
+  const size_t pos = m_session.pos();
+  size_t cp = 0;
+  for (int i = 0; i < m_clusterCps.size(); ++i) {
+    cp += static_cast<size_t>(m_clusterCps[i]);
+    if (pos < cp)
+      return i;
+  }
+  return static_cast<int>(m_clusters.size());
 }
 
 QList<int> TypingController::clusterStates() const {
-  const QStringList cl = clusters();
   const size_t pos = m_session.pos();
   QList<int> out;
   size_t cp = 0;
-  for (const QString &c : cl) {
-    size_t n = 0;
-    for (qsizetype k = 0; k < c.size(); ++k) {
-      if (c[k].isHighSurrogate() && k + 1 < c.size())
-        ++k;
-      ++n;
-    }
+  for (const int n : m_clusterCps) {
     bool wrong = false;
-    for (size_t i = cp; i < cp + n && i < pos; ++i)
+    for (size_t i = cp; i < cp + static_cast<size_t>(n) && i < pos; ++i)
       if (m_session.wrongAt(i))
         wrong = true;
-    out << (wrong ? 2 : (pos >= cp + n ? 1 : 0));
-    cp += n;
+    out << (wrong ? 2 : (pos >= cp + static_cast<size_t>(n) ? 1 : 0));
+    cp += static_cast<size_t>(n);
   }
   return out;
 }
-
 void TypingController::refreshHistory() {
   m_avgWpm = mean(m_store.recentWpm(m_layout, 10, 0));
   const QList<double> prevWpm = m_store.recentWpm(m_layout, 10, 10);
@@ -159,6 +145,7 @@ bool TypingController::loadPhases(const QString &path,
 void TypingController::nextLesson() {
   m_missed = false;
   m_session.setTarget(m_progress.lesson(m_session));
+  rebuildClusters();
   Q_EMIT targetChanged();
 }
 
@@ -186,6 +173,7 @@ void TypingController::setTarget(const QString &text) {
     return;
   m_missed = false;
   m_session.setTarget(text);
+  rebuildClusters();
   Q_EMIT targetChanged();
   Q_EMIT progressChanged();
 }
@@ -218,6 +206,7 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
 
   if (m_progress.active() && m_session.finished()) {
     m_lastWpm = m_session.wpm();
+    const int phase = m_progress.current();
     const bool passed = m_progress.gatePassed(m_session);
     m_lastPassed = passed;
     m_lastResult = passed ? u"passed, next phase unlocked"_s
@@ -228,8 +217,7 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
       m_progress.advance();
     m_store.saveStats(m_layout, m_session.stats());
     m_store.saveInt(phaseKey(), m_progress.current());
-    m_store.logLesson(m_layout, m_progress.current(), m_lastWpm, acc, secs,
-                      passed);
+    m_store.logLesson(m_layout, phase, m_lastWpm, acc, secs, passed);
     refreshHistory();
     nextLesson();
   }
