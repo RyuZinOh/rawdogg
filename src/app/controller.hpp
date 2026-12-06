@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/keyboardmodel.hpp"
 #include "typing/session.hpp"
 #include <QObject>
 #include <QString>
@@ -17,6 +18,7 @@ class TypingController : public QObject {
   Q_PROPERTY(bool nextShift READ nextShift NOTIFY progressChanged)
   Q_PROPERTY(int errors READ errors NOTIFY progressChanged)
   Q_PROPERTY(bool finished READ finished NOTIFY progressChanged)
+  Q_PROPERTY(QAbstractItemModel *keys READ keys CONSTANT)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -29,6 +31,7 @@ public:
   bool finished() const { return m_session.finished(); }
   bool typable() const { return m_session.typable(); }
   QString unreachable() const { return m_session.unreachable(); }
+  QAbstractItemModel *keys() { return &m_keyModel; }
 
   void setTarget(const QString &text);
 
@@ -44,4 +47,5 @@ Q_SIGNALS:
 
 private:
   Session m_session;
+  KeyboardModel m_keyModel;
 };

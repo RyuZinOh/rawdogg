@@ -6,7 +6,8 @@ namespace {
 constexpr int kScanOffset = 8;
 }
 
-TypingController::TypingController(QObject *parent) : QObject(parent) {}
+TypingController::TypingController(QObject *parent)
+    : QObject(parent), m_keyModel(this) {}
 
 bool TypingController::setLayout(const QString &layout,
                                  const QString &variant) {
@@ -16,7 +17,11 @@ bool TypingController::setLayout(const QString &layout,
     Q_EMIT layoutError(err);
     return false;
   }
+  m_keyModel.setKeys(keys);
   m_session.setKeys(std::move(keys));
+  m_keyModel.setStats(m_session.hits(), m_session.misses());
+  Q_EMIT progressChanged();
+  return true;
   Q_EMIT progressChanged();
   return true;
 }
@@ -31,11 +36,14 @@ void TypingController::setTarget(const QString &text) {
 
 void TypingController::restart() {
   m_session.restart();
+  m_keyModel.setStats(m_session.hits(), m_session.misses());
   Q_EMIT progressChanged();
 }
 
 void TypingController::keyPressed(int nativeScanCode, bool shift) {
   if (m_session.press(nativeScanCode - kScanOffset, shift) !=
-      Session::Result::Ignored)
+      Session::Result::Ignored) {
+    m_keyModel.setStats(m_session.hits(), m_session.misses());
     Q_EMIT progressChanged();
+  }
 }

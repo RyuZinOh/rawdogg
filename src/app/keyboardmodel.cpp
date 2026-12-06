@@ -1,0 +1,75 @@
+#include "app/keyboardmodel.hpp"
+
+namespace {
+
+QString label(char32_t c) {
+  if (c == 0)
+    return QString();
+  const QString s = QString::fromUcs4(&c, 1);
+  switch (QChar::category(c)) {
+  case QChar::Mark_NonSpacing:
+  case QChar::Mark_SpacingCombining:
+  case QChar::Mark_Enclosing:
+    return QString(QChar(char16_t(0x25CC))) + s;
+  default:
+    return s;
+  }
+}
+
+} // namespace
+
+KeyboardModel::KeyboardModel(QObject *parent) : QAbstractListModel(parent) {}
+
+int KeyboardModel::rowCount(const QModelIndex &parent) const {
+  return parent.isValid() ? 0 : static_cast<int>(m_keys.size());
+}
+
+QVariant KeyboardModel::data(const QModelIndex &index, int role) const {
+  if (!index.isValid() || index.row() < 0 || index.row() >= m_keys.size())
+    return QVariant();
+  const KeyCap &k = m_keys.at(index.row());
+  const int evdev = static_cast<int>(k.evdev);
+  switch (role) {
+  case NameRole:
+    return k.name;
+  case RowRole:
+    return k.row;
+  case ColRole:
+    return k.col;
+  case EvdevRole:
+    return evdev;
+  case BaseRole:
+    return label(k.base);
+  case ShiftedRole:
+    return label(k.shifted);
+  case HitsRole:
+    return m_hits.value(evdev);
+  case MissesRole:
+    return m_misses.value(evdev);
+  default:
+    return QVariant();
+  }
+}
+
+QHash<int, QByteArray> KeyboardModel::roleNames() const {
+  return {
+      {NameRole, "name"},   {RowRole, "row"},       {ColRole, "col"},
+      {EvdevRole, "evdev"}, {BaseRole, "base"},     {ShiftedRole, "shifted"},
+      {HitsRole, "hits"},   {MissesRole, "misses"},
+  };
+}
+
+void KeyboardModel::setKeys(const QList<KeyCap> &keys) {
+  beginResetModel();
+  m_keys = keys;
+  endResetModel();
+}
+
+void KeyboardModel::setStats(const QHash<int, int> &hits,
+                             const QHash<int, int> &misses) {
+  m_hits = hits;
+  m_misses = misses;
+  if (m_keys.isEmpty())
+    return;
+  Q_EMIT dataChanged(index(0), index(rowCount() - 1), {HitsRole, MissesRole});
+}
