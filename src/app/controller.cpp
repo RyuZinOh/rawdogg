@@ -201,6 +201,8 @@ void TypingController::resetProgress() {
   m_keyModel.setStats(m_session.stats());
   nextLesson();
   refreshHistory();
+  m_lastResult.clear();
+  m_lastPassed = false;
   Q_EMIT progressChanged();
 }
 
@@ -214,6 +216,9 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
   if (m_progress.active() && m_session.finished()) {
     m_lastWpm = m_session.wpm();
     const bool passed = m_progress.gatePassed(m_session);
+    m_lastPassed = passed;
+    m_lastResult = passed ? u"passed, next phase unlocked"_s
+                          : m_progress.gateReason(m_session);
     const double acc = m_session.accuracy();
     const double secs = m_session.seconds();
     if (passed)
@@ -225,7 +230,6 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
     refreshHistory();
     nextLesson();
   }
-
   m_keyModel.setStats(m_session.stats());
   Q_EMIT progressChanged();
 }

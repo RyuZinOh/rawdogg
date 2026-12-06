@@ -201,6 +201,19 @@ Window {
                 text: engine.phaseLabel
             }
         }
+        Row {
+            visible: engine.training && engine.lastResult !== ""
+            spacing: 0
+            RowLabel {
+                text: "Last"
+            }
+            Text {
+                color: engine.lastPassed ? Theme.typedText : Theme.errorText
+                font.pixelSize: 15
+                font.family: Theme.fontFamily
+                text: engine.lastPassed ? engine.lastResult : "not passed: " + engine.lastResult
+            }
+        }
 
         Row {
             visible: engine.training

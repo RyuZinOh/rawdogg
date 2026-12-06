@@ -110,6 +110,34 @@ bool Progress::gatePassed(const Session &s) const {
   return unitPassed(s, p.first) && unitPassed(s, p.second);
 }
 
+QString Progress::gateReason(const Session &s) const {
+  if (!active())
+    return QString();
+  const Phase &p = m_flat[m_cur].phase;
+  QStringList issues;
+  for (const char32_t ch : {p.first, p.second}) {
+    const auto hit = findChar(m_keys, ch);
+    if (!hit)
+      continue;
+    const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
+    QStringList parts;
+    if (st.recentCount < kMinAttempts)
+      parts << u"tries %1/%2"_s.arg(st.recentCount).arg(kMinAttempts);
+    if (st.recentAccuracy() < kMinAccuracy)
+      parts << u"accuracy %1%, need %2%"_s
+                   .arg(qRound(st.recentAccuracy() * 100.0))
+                   .arg(qRound(kMinAccuracy * 100.0));
+    if (st.samples == 0)
+      parts << u"no speed data yet"_s;
+    else if (st.meanMs > m_targetMs)
+      parts << u"speed %1 wpm, need %2"_s.arg(qRound(12000.0 / st.meanMs))
+                   .arg(qRound(targetWpm()));
+    if (!parts.isEmpty())
+      issues << QString::fromUcs4(&ch, 1) + u": "_s + parts.join(u", "_s);
+  }
+  return issues.join(u"      "_s);
+}
+
 QString Progress::summary(const Session &s) const {
   if (!active())
     return QString();

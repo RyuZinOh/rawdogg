@@ -46,6 +46,8 @@ class TypingController : public QObject {
   Q_PROPERTY(double dailyMinutes READ dailyMinutes NOTIFY historyChanged)
   Q_PROPERTY(
       double dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY historyChanged)
+  Q_PROPERTY(QString lastResult READ lastResult NOTIFY progressChanged)
+  Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY progressChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -84,6 +86,8 @@ public:
   double accDelta() const { return m_accDelta; }
   double dailyMinutes() const { return m_dailyMinutes; }
   double dailyGoal() const { return m_dailyGoal; }
+  QString lastResult() const { return m_lastResult; }
+  bool lastPassed() const { return m_lastPassed; }
 
   void setDailyGoal(double minutes);
   void setTarget(const QString &text);
@@ -120,4 +124,6 @@ private:
   QString m_phasesFile;
   double m_lastWpm = 0.0;
   bool m_missed = false;
+  QString m_lastResult;
+  bool m_lastPassed = false;
 };

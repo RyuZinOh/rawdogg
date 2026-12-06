@@ -23,6 +23,7 @@ public:
   int focusEvdev(int which) const;
   QString summary(const Session &s) const;
   bool gatePassed(const Session &s) const;
+  QString gateReason(const Session &s) const;
   void advance();
   QString lesson() const;
 
