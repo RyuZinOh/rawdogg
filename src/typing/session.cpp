@@ -38,6 +38,8 @@ void Session::restart() {
   m_wrong.assign(m_target.size(), false);
   m_errors = 0;
   m_lastHitMs = -1;
+  m_startMs = -1;
+  m_endMs = -1;
   updateNext();
 }
 
@@ -59,7 +61,7 @@ Session::Result Session::press(int evdev, bool shift) {
       return Result::Ignored;
     --m_pos;
     m_typed.pop_back();
-    m_wrong[m_pos] = false; 
+    m_wrong[m_pos] = false;
     m_lastHitMs = -1;
     updateNext();
     return Result::Back;
@@ -74,6 +76,9 @@ Session::Result Session::press(int evdev, bool shift) {
   if (!m_clock.isValid())
     m_clock.start();
   const qint64 now = m_clock.elapsed();
+  if (m_startMs < 0)
+    m_startMs = now;
+  m_endMs = now;
 
   const bool hit = ch == m_target[m_pos];
   if (hit) {

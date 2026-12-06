@@ -8,7 +8,6 @@ namespace {
 
 constexpr int kMinAttempts = 20;
 constexpr double kMinAccuracy = 0.95;
-constexpr double kTargetMs = 800.0;
 constexpr int kWords = 6;
 
 bool validWord(const QList<char32_t> &w) {
@@ -75,7 +74,7 @@ bool Progress::unitPassed(const Session &s, char32_t ch) const {
   const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
   return st.recentCount >= kMinAttempts &&
          st.recentAccuracy() >= kMinAccuracy && st.samples > 0 &&
-         st.meanMs <= kTargetMs;
+         st.meanMs <= m_targetMs;
 }
 
 bool Progress::gatePassed(const Session &s) const {
@@ -99,9 +98,10 @@ QString Progress::summary(const Session &s) const {
                        QString::number(kMinAttempts));
     const QString acc =
         QString::number(qRound(st.recentAccuracy() * 100.0)) + u"%"_s;
-    const QString ms = st.samples > 0
-                           ? QString::number(qRound(st.meanMs)) + u" ms"_s
-                           : u"- ms"_s;
+    const QString ms =
+        st.samples > 0 && st.meanMs > 0
+            ? QString::number(qRound(12000.0 / st.meanMs)) + u" wpm"_s
+            : u"- wpm"_s;
     lines << u"%1    tries %2    acc %3    %4%5"_s.arg(
         QString::fromUcs4(&ch, 1), tries, acc, ms,
         unitPassed(s, ch) ? u"    ok"_s : QString());

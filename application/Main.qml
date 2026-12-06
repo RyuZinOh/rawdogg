@@ -101,6 +101,13 @@ Window {
             font.pixelSize: 16
             text: !engine.typable ? "not typable on this layout: " + engine.unreachable : engine.finished ? "done, errors: " + engine.errors : "errors: " + engine.errors
         }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Math.round(engine.wpm) + " wpm"
+            color: Theme.typedText
+            font.pixelSize: 28
+            font.family: Theme.fontFamily
+        }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -112,6 +119,34 @@ Window {
             font.family: Theme.fontFamily
         }
 
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 12
+            visible: engine.training
+            Text {
+                text: "−"
+                color: Theme.statusText
+                font.pixelSize: 20
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: engine.targetWpm -= 5
+                }
+            }
+            Text {
+                text: "target " + Math.round(engine.targetWpm) + " wpm"
+                color: Theme.statusText
+                font.pixelSize: 16
+            }
+            Text {
+                text: "+"
+                color: Theme.statusText
+                font.pixelSize: 20
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: engine.targetWpm += 5
+                }
+            }
+        }
         Item {
             id: board
             readonly property var rowOffset: [0, 1.5, 1.75, 2.25]

@@ -33,6 +33,12 @@ public:
   }
   void setStats(QHash<int, UnitStat> stats) { m_stats = std::move(stats); }
   void resetStats() { m_stats.clear(); }
+  double wpm() const {
+    if (m_startMs < 0 || m_pos < 2 || m_endMs <= m_startMs)
+      return 0.0;
+    return (static_cast<double>(m_pos) - 1.0) / 5.0 /
+           (static_cast<double>(m_endMs - m_startMs) / 60000.0);
+  }
 
 private:
   char32_t charFor(int evdev, bool shift) const;
@@ -51,5 +57,7 @@ private:
   int m_errors = 0;
   QHash<int, UnitStat> m_stats;
   QElapsedTimer m_clock;
+  qint64 m_startMs = -1;
+  qint64 m_endMs = -1;
   qint64 m_lastHitMs = -1;
 };

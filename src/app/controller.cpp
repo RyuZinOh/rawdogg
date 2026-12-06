@@ -133,6 +133,7 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
   m_missed = r == Session::Result::Miss;
 
   if (m_progress.active() && m_session.finished()) {
+    m_lastWpm = m_session.wpm();
     if (m_progress.gatePassed(m_session))
       m_progress.advance();
     nextLesson();

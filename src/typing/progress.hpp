@@ -11,6 +11,11 @@ public:
   bool load(const QString &path, QString &error);
   void setKeys(QList<KeyCap> keys) { m_keys = std::move(keys); }
 
+  void setTargetWpm(double wpm) {
+    m_targetMs = 12000.0 / qBound(5.0, wpm, 150.0);
+  }
+  double targetWpm() const { return 12000.0 / m_targetMs; }
+
   bool active() const { return !m_flat.isEmpty(); }
   bool complete() const { return m_complete; }
 
@@ -30,6 +35,7 @@ private:
 
   bool unitPassed(const Session &s, char32_t ch) const;
   QList<char32_t> pool() const;
+  double m_targetMs = 800.0;
 
   QList<Stage> m_stages;
   QList<Entry> m_flat;

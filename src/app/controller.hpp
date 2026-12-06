@@ -32,6 +32,9 @@ class TypingController : public QObject {
   Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY progressChanged)
   Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY progressChanged)
   Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
+  Q_PROPERTY(
+      double targetWpm READ targetWpm WRITE setTargetWpm NOTIFY progressChanged)
+  Q_PROPERTY(double wpm READ wpm NOTIFY progressChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -57,6 +60,17 @@ public:
   int focusKey1() const { return m_progress.focusEvdev(0); }
   int focusKey2() const { return m_progress.focusEvdev(1); }
 
+  double targetWpm() const { return m_progress.targetWpm(); }
+  void setTargetWpm(double wpm) {
+    m_progress.setTargetWpm(wpm);
+    QSettings().setValue("targetWpm", m_progress.targetWpm());
+    Q_EMIT progressChanged();
+  }
+  double wpm() const {
+    const double w = m_session.wpm();
+    return w > 0.0 ? w : m_lastWpm;
+  }
+
   void setTarget(const QString &text);
   Q_INVOKABLE bool setLayout(const QString &layout,
                              const QString &variant = QString());
@@ -75,6 +89,7 @@ private:
 
   Session m_session;
   Progress m_progress;
+  double m_lastWpm = 0.0;
   KeyboardModel m_keyModel;
   bool m_missed = false;
 };
