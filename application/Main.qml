@@ -69,7 +69,6 @@ Window {
         StatsHeader {
             engine: ctl
             Layout.fillWidth: true
-            onLayoutClicked: picker.open()
         }
 
         KeyStrip {
@@ -132,6 +131,7 @@ Window {
         onClosed: input.forceActiveFocus()
     }
     BottomBar {
+        engine: ctl
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
