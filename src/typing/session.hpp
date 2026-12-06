@@ -1,5 +1,4 @@
 #pragma once
-
 #include "keyboard/keymap.hpp"
 #include "typing/stats.hpp"
 #include <QElapsedTimer>
@@ -7,10 +6,11 @@
 #include <QList>
 #include <QString>
 #include <string>
+#include <vector>
 
 class Session {
 public:
-  enum class Result { Ignored, Hit, Miss };
+  enum class Result { Ignored, Hit, Miss, Back };
 
   void setKeys(QList<KeyCap> keys);
   void setTarget(const QString &text);
@@ -18,15 +18,15 @@ public:
   Result press(int evdev, bool shift);
 
   const QString &target() const { return m_targetText; }
-  const QString &typed() const { return m_typed; }
+  QString typed() const { return QString::fromStdU32String(m_typed); }
   int nextKey() const { return m_nextKey; }
   bool nextShift() const { return m_nextShift; }
   int errors() const { return m_errors; }
   bool finished() const { return m_pos >= m_target.size(); }
   size_t pos() const { return m_pos; }
+  bool wrongAt(size_t i) const { return i < m_wrong.size() && m_wrong[i]; }
   bool typable() const { return m_unreachable.isEmpty(); }
   const QString &unreachable() const { return m_unreachable; }
-
   const QHash<int, UnitStat> &stats() const { return m_stats; }
   UnitStat stat(int evdev, bool shift) const {
     return m_stats.value(unitKey(evdev, shift));
@@ -42,7 +42,8 @@ private:
   QList<KeyCap> m_keys;
   std::u32string m_target;
   QString m_targetText;
-  QString m_typed;
+  std::u32string m_typed;
+  std::vector<bool> m_wrong;
   QString m_unreachable;
   size_t m_pos = 0;
   int m_nextKey = -1;

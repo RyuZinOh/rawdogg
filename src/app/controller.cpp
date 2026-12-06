@@ -42,6 +42,27 @@ QStringList TypingController::clusters() const {
   return out;
 }
 
+QList<int> TypingController::clusterStates() const {
+  const QStringList cl = clusters();
+  const size_t pos = m_session.pos();
+  QList<int> out;
+  size_t cp = 0;
+  for (const QString &c : cl) {
+    size_t n = 0;
+    for (qsizetype k = 0; k < c.size(); ++k) {
+      if (c[k].isHighSurrogate() && k + 1 < c.size())
+        ++k;
+      ++n;
+    }
+    bool wrong = false;
+    for (size_t i = cp; i < cp + n && i < pos; ++i)
+      if (m_session.wrongAt(i))
+        wrong = true;
+    out << (wrong ? 2 : pos >= cp + n ? 1 : 0);
+    cp += n;
+  }
+  return out;
+}
 int TypingController::clusterIndex() const {
   const QString &t = m_session.target();
   const QList<qsizetype> starts = clusterStarts(t);

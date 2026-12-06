@@ -3,6 +3,7 @@
 namespace {
 constexpr int kEvdevSpace = 57;
 constexpr qint64 kMaxLatencyMs = 3000;
+constexpr int kEvdevBackspace = 14;
 } // namespace
 
 void Session::setKeys(QList<KeyCap> keys) {
@@ -34,6 +35,7 @@ void Session::validate() {
 void Session::restart() {
   m_pos = 0;
   m_typed.clear();
+  m_wrong.assign(m_target.size(), false);
   m_errors = 0;
   m_lastHitMs = -1;
   updateNext();
@@ -52,36 +54,47 @@ Session::Result Session::press(int evdev, bool shift) {
   if (finished() || !typable())
     return Result::Ignored;
 
+  if (evdev == kEvdevBackspace) {
+    if (m_pos == 0)
+      return Result::Ignored;
+    --m_pos;
+    m_typed.pop_back();
+    m_wrong[m_pos] = false; 
+    m_lastHitMs = -1;
+    updateNext();
+    return Result::Back;
+  }
+
   const char32_t ch = charFor(evdev, shift);
   if (ch == 0)
     return Result::Ignored;
 
   const int unit = m_nextKey >= 0 ? unitKey(m_nextKey, m_nextShift) : -1;
 
-  if (ch == m_target[m_pos]) {
-    if (!m_clock.isValid())
-      m_clock.start();
-    const qint64 now = m_clock.elapsed();
+  if (!m_clock.isValid())
+    m_clock.start();
+  const qint64 now = m_clock.elapsed();
+
+  const bool hit = ch == m_target[m_pos];
+  if (hit) {
     double latency = -1.0;
     if (m_lastHitMs >= 0 && now - m_lastHitMs <= kMaxLatencyMs)
       latency = static_cast<double>(now - m_lastHitMs);
-
     if (unit >= 0)
       m_stats[unit].addHit(latency);
-
-    m_typed += QString::fromUcs4(&ch, 1);
-    ++m_pos;
-    m_lastHitMs = now;
-    updateNext();
-    return Result::Hit;
+  } else {
+    ++m_errors;
+    if (unit >= 0)
+      m_stats[unit].addMiss();
   }
 
-  ++m_errors;
-  if (unit >= 0)
-    m_stats[unit].addMiss();
-  return Result::Miss;
+  m_typed.push_back(ch);
+  m_wrong[m_pos] = !hit;
+  ++m_pos;
+  m_lastHitMs = now;
+  updateNext();
+  return hit ? Result::Hit : Result::Miss;
 }
-
 void Session::updateNext() {
   m_nextKey = -1;
   m_nextShift = false;

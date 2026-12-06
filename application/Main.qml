@@ -16,16 +16,14 @@ Window {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function renderTarget(clusters, idx, missed, pending, done, error) {
+    function renderTarget(clusters, idx, states, pending, done, error) {
         let out = "";
         for (let i = 0; i < clusters.length; ++i) {
-            const c = esc(clusters[i]);
-            if (i < idx)
-                out += "<font color='" + done + "'>" + c + "</font>";
-            else if (i === idx)
-                out += "<u><font color='" + (missed ? error : pending) + "'>" + c + "</font></u>";
-            else
-                out += "<font color='" + pending + "'>" + c + "</font>";
+            const col = states[i] === 2 ? error : states[i] === 1 ? done : pending;
+            let t = "<font color='" + col + "'>" + esc(clusters[i]) + "</font>";
+            if (i === idx)
+                t = "<u>" + t + "</u>";
+            out += t;
         }
         return out;
     }
@@ -92,7 +90,7 @@ Window {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             textFormat: Text.StyledText
-            text: win.renderTarget(engine.clusters, engine.clusterIndex, engine.missed, Theme.targetText, Theme.typedText, Theme.errorText)
+            text: win.renderTarget(engine.clusters, engine.clusterIndex, engine.clusterStates, Theme.targetText, Theme.typedText, Theme.errorText)
             font.pixelSize: Math.min(56, win.height / 10)
             font.family: Theme.fontFamily
         }

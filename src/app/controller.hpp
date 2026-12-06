@@ -31,6 +31,7 @@ class TypingController : public QObject {
   Q_PROPERTY(QString gateSummary READ gateSummary NOTIFY progressChanged)
   Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY progressChanged)
   Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY progressChanged)
+  Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -46,6 +47,7 @@ public:
   QAbstractItemModel *keys() { return &m_keyModel; }
 
   QStringList clusters() const;
+  QList<int> clusterStates() const;
   int clusterIndex() const;
   bool missed() const { return m_missed; }
 
