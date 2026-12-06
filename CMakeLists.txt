@@ -39,6 +39,8 @@ qt_add_qml_module(rawdogg
     NO_PLUGIN
     QML_FILES ${QML_FILES}
     SOURCES ${CPP_SOURCES}
+    RESOURCES
+        data/np.toml
 )
 
 target_include_directories(rawdogg PRIVATE
@@ -75,4 +77,6 @@ target_link_libraries(rawdogg PRIVATE
     PkgConfig::XKBCOMMON
 )
 
-install(TARGETS rawdogg RUNTIME DESTINATION bin)
+include(GNUInstallDirs)
+install(TARGETS rawdogg RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES rawdogg.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

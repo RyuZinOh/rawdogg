@@ -37,7 +37,7 @@ Window {
         target: "सा सु से सो"
         Component.onCompleted: {
             setLayout("np");
-            loadPhases("../data/np.toml");
+            loadPhases(":/qt/qml/rawdogg/data/np.toml");
         }
         onLayoutError: m => console.log("layout error:", m)
         onPhasesError: m => console.log("phases error:", m)
