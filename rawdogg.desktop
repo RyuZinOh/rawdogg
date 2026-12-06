@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=rawdogg
+GenericName=Typing Trainer
+Comment=Typing trainer for non-QWERTY layouts. No IME, no translation layer.
+Exec=rawdogg
+Icon=rawdogg
+Terminal=false
+Categories=Education;Utility;Qt;
+Keywords=typing;keyboard;layout;xkb;trainer;nepali;devanagari;
+StartupNotify=true
+StartupWMClass=rawdogg

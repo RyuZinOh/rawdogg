@@ -1,0 +1,11 @@
+CompileFlags:
+  CompilationDatabase: build
+  Add: [-fno-exceptions, -fno-rtti, -Wall, -Wextra]
+  Remove: [-fno-keep-inline-dllexport, -mno-direct-extern-access, -fconcepts-diagnostics-depth=*]
+
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
+
+Index:
+  Background: Build
