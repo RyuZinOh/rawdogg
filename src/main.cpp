@@ -6,6 +6,7 @@
 #include <QTextStream>
 
 #include "keyboard/keymap.hpp"
+#include "typing/phases.hpp"
 
 using namespace Qt::StringLiterals;
 
@@ -34,9 +35,49 @@ static int dumpLayout(int argc, char *argv[]) {
   return 0;
 }
 
+static int checkPhasesCmd(int argc, char *argv[]) {
+  QTextStream out(stdout);
+  QTextStream errOut(stderr);
+  out.setEncoding(QStringConverter::Utf8);
+  errOut.setEncoding(QStringConverter::Utf8);
+
+  const QString layout = QString::fromUtf8(argv[2]);
+  const QString path = QString::fromUtf8(argv[3]);
+  const QString variant = argc > 4 ? QString::fromUtf8(argv[4]) : QString();
+
+  QList<KeyCap> keys;
+  QString err;
+  if (!loadLayout(layout, variant, keys, err)) {
+    errOut << "layout: " << err << "\n";
+    return 1;
+  }
+
+  QList<Stage> stages;
+  if (!loadPhasesFile(path, stages, err)) {
+    errOut << "parse: " << err << "\n";
+    return 1;
+  }
+
+  int total = 0;
+  for (const Stage &s : stages) {
+    out << s.name << ": " << s.phases.size() << " phases\n";
+    total += static_cast<int>(s.phases.size());
+  }
+
+  if (!checkPhases(stages, keys, err)) {
+    errOut << "check: " << err << "\n";
+    return 1;
+  }
+
+  out << "ok: " << stages.size() << " stages, " << total << " phases\n";
+  return 0;
+}
+
 int main(int argc, char *argv[]) {
   if (argc >= 3 && qstrcmp(argv[1], "--dump-layout") == 0)
     return dumpLayout(argc, argv);
+  if (argc >= 4 && qstrcmp(argv[1], "--check-phases") == 0)
+    return checkPhasesCmd(argc, argv);
 
   QGuiApplication app(argc, argv);
   QQmlApplicationEngine engine;
