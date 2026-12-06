@@ -13,6 +13,8 @@ Window {
     color: Theme.background
     title: "rawdogg"
 
+    property var down: ({})
+
     readonly property real pad: 32
     readonly property real fontSize: Math.max(36, Math.min(60, height / 12))
     readonly property real keyScale: 1
@@ -34,6 +36,9 @@ Window {
             e.accepted = true;
             if (e.isAutoRepeat)
                 return;
+            const d = Object.assign({}, win.down);
+            d[e.nativeScanCode - 8] = true;
+            win.down = d;
             if (e.key === Qt.Key_Escape) {
                 ctl.restart();
                 return;
@@ -41,6 +46,14 @@ Window {
             if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                 return;
             ctl.keyPressed(e.nativeScanCode, (e.modifiers & Qt.ShiftModifier) !== 0);
+        }
+        Keys.onReleased: e => {
+            e.accepted = true;
+            if (e.isAutoRepeat)
+                return;
+            const d = Object.assign({}, win.down);
+            delete d[e.nativeScanCode - 8];
+            win.down = d;
         }
     }
 
@@ -89,6 +102,7 @@ Window {
                 KeyboardView {
                     engine: ctl
                     unit: win.u
+                    pressed: win.down
                     Layout.alignment: Qt.AlignHCenter
                 }
             }
