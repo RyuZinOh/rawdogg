@@ -44,6 +44,7 @@ TypingController::TypingController(QObject *parent)
     : QObject(parent), m_keyModel(this) {
   m_store.open();
   m_progress.setTargetWpm(m_store.loadInt(u"targetWpm"_s, 15));
+  m_dailyGoal = m_store.loadInt(u"dailyGoal"_s, 10);
 }
 
 QStringList TypingController::clusters() const {
@@ -92,19 +93,28 @@ QList<int> TypingController::clusterStates() const {
   return out;
 }
 
-double TypingController::avgWpm() const {
-  return mean(m_store.recentWpm(m_layout, 10, 0));
-}
+void TypingController::refreshHistory() {
+  m_avgWpm = mean(m_store.recentWpm(m_layout, 10, 0));
+  const QList<double> prevWpm = m_store.recentWpm(m_layout, 10, 10);
+  m_wpmDelta = prevWpm.isEmpty() ? 0.0 : m_avgWpm - mean(prevWpm);
 
-double TypingController::wpmDelta() const {
-  const QList<double> prev = m_store.recentWpm(m_layout, 10, 10);
-  return prev.isEmpty() ? 0.0 : avgWpm() - mean(prev);
+  m_avgAcc = mean(m_store.recentAcc(m_layout, 10, 0)) * 100.0;
+  const QList<double> prevAcc = m_store.recentAcc(m_layout, 10, 10);
+  m_accDelta = prevAcc.isEmpty() ? 0.0 : m_avgAcc - mean(prevAcc) * 100.0;
+
+  m_dailyMinutes = m_store.todaySeconds() / 60.0;
+  Q_EMIT historyChanged();
 }
 
 void TypingController::setTargetWpm(double wpm) {
   m_progress.setTargetWpm(wpm);
   m_store.saveInt(u"targetWpm"_s, qRound(m_progress.targetWpm()));
   Q_EMIT progressChanged();
+}
+void TypingController::setDailyGoal(double minutes) {
+  m_dailyGoal = qBound(1.0, minutes, 240.0);
+  m_store.saveInt(u"dailyGoal"_s, qRound(m_dailyGoal));
+  Q_EMIT historyChanged();
 }
 
 QString TypingController::phaseKey() const {
@@ -125,6 +135,7 @@ bool TypingController::setLayout(const QString &layout,
   m_session.setKeys(std::move(keys));
   m_session.setStats(m_store.loadStats(m_layout));
   m_keyModel.setStats(m_session.stats());
+  refreshHistory();
   Q_EMIT progressChanged();
   return true;
 }
@@ -189,6 +200,7 @@ void TypingController::resetProgress() {
   m_store.saveInt(phaseKey(), 0);
   m_keyModel.setStats(m_session.stats());
   nextLesson();
+  refreshHistory();
   Q_EMIT progressChanged();
 }
 
@@ -202,11 +214,15 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
   if (m_progress.active() && m_session.finished()) {
     m_lastWpm = m_session.wpm();
     const bool passed = m_progress.gatePassed(m_session);
+    const double acc = m_session.accuracy();
+    const double secs = m_session.seconds();
     if (passed)
       m_progress.advance();
     m_store.saveStats(m_layout, m_session.stats());
     m_store.saveInt(phaseKey(), m_progress.current());
-    m_store.logLesson(m_layout, m_progress.current(), m_lastWpm, passed);
+    m_store.logLesson(m_layout, m_progress.current(), m_lastWpm, acc, secs,
+                      passed);
+    refreshHistory();
     nextLesson();
   }
 

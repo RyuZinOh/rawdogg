@@ -124,12 +124,15 @@ QString Progress::summary(const Session &s) const {
                        QString::number(kMinAttempts));
     const QString acc =
         QString::number(qRound(st.recentAccuracy() * 100.0)) + u"%"_s;
-    const QString ms =
+    const QString now =
         st.samples > 0 && st.meanMs > 0
             ? QString::number(qRound(12000.0 / st.meanMs)) + u" wpm"_s
             : u"- wpm"_s;
-    lines << u"%1    tries %2    acc %3    %4%5"_s.arg(
-        QString::fromUcs4(&ch, 1), tries, acc, ms,
+    const QString top = st.bestWpm > 0
+                            ? QString::number(qRound(st.bestWpm)) + u" wpm"_s
+                            : u"-"_s;
+    lines << u"%1    tries %2    acc %3    %4    top %5%6"_s.arg(
+        QString::fromUcs4(&ch, 1), tries, acc, now, top,
         unitPassed(s, ch) ? u"    ok"_s : QString());
   }
   return lines.join(u'\n');

@@ -39,6 +39,18 @@ public:
     return (static_cast<double>(m_pos) - 1.0) / 5.0 /
            (static_cast<double>(m_endMs - m_startMs) / 60000.0);
   }
+  double seconds() const {
+    if (m_startMs < 0 || m_endMs <= m_startMs)
+      return 0.0;
+    return static_cast<double>(m_endMs - m_startMs) / 1000.0;
+  }
+
+  double accuracy() const {
+    if (m_target.empty())
+      return 0.0;
+    return std::max(0.0, 1.0 - static_cast<double>(m_errors) /
+                                   static_cast<double>(m_target.size()));
+  }
 
 private:
   char32_t charFor(int evdev, bool shift) const;

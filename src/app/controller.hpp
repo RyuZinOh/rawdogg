@@ -39,8 +39,13 @@ class TypingController : public QObject {
       double targetWpm READ targetWpm WRITE setTargetWpm NOTIFY progressChanged)
   Q_PROPERTY(QVariantList strip READ strip NOTIFY progressChanged)
   Q_PROPERTY(double wpm READ wpm NOTIFY progressChanged)
-  Q_PROPERTY(double avgWpm READ avgWpm NOTIFY progressChanged)
-  Q_PROPERTY(double wpmDelta READ wpmDelta NOTIFY progressChanged)
+  Q_PROPERTY(double avgWpm READ avgWpm NOTIFY historyChanged)
+  Q_PROPERTY(double wpmDelta READ wpmDelta NOTIFY historyChanged)
+  Q_PROPERTY(double avgAcc READ avgAcc NOTIFY historyChanged)
+  Q_PROPERTY(double accDelta READ accDelta NOTIFY historyChanged)
+  Q_PROPERTY(double dailyMinutes READ dailyMinutes NOTIFY historyChanged)
+  Q_PROPERTY(
+      double dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY historyChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -73,9 +78,14 @@ public:
     const double w = m_session.wpm();
     return w > 0.0 ? w : m_lastWpm;
   }
-  double avgWpm() const;
-  double wpmDelta() const;
+  double avgWpm() const { return m_avgWpm; }
+  double wpmDelta() const { return m_wpmDelta; }
+  double avgAcc() const { return m_avgAcc; }
+  double accDelta() const { return m_accDelta; }
+  double dailyMinutes() const { return m_dailyMinutes; }
+  double dailyGoal() const { return m_dailyGoal; }
 
+  void setDailyGoal(double minutes);
   void setTarget(const QString &text);
   Q_INVOKABLE bool setLayout(const QString &layout,
                              const QString &variant = QString());
@@ -89,10 +99,18 @@ Q_SIGNALS:
   void progressChanged();
   void layoutError(const QString &message);
   void phasesError(const QString &message);
+  void historyChanged();
 
 private:
   void nextLesson();
   QString phaseKey() const;
+  void refreshHistory();
+  double m_avgWpm = 0.0;
+  double m_wpmDelta = 0.0;
+  double m_avgAcc = 0.0;
+  double m_accDelta = 0.0;
+  double m_dailyMinutes = 0.0;
+  double m_dailyGoal = 10.0;
 
   Session m_session;
   Progress m_progress;

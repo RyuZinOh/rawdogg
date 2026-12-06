@@ -129,6 +129,11 @@ Window {
                 }
                 Text {
                     font.pixelSize: 16
+                    color: engine.accDelta >= 0 ? Theme.typedText : Theme.errorText
+                    text: "Accuracy  " + engine.avgAcc.toFixed(1) + "%  " + (engine.accDelta >= 0 ? "↑ +" : "↓ ") + engine.accDelta.toFixed(2) + "%"
+                }
+                Text {
+                    font.pixelSize: 16
                     color: engine.errors > 0 ? Theme.errorText : Theme.statusText
                     text: "Errors  " + engine.errors
                 }
@@ -217,6 +222,46 @@ Window {
                 StepText {
                     text: "+"
                     onClicked: engine.targetWpm += 5
+                }
+            }
+        }
+        Row {
+            spacing: 0
+            RowLabel {
+                text: "Daily goal"
+            }
+            StepText {
+                text: "−"
+                onClicked: engine.dailyGoal -= 5
+            }
+            Text {
+                color: Theme.capText
+                font.pixelSize: 16
+                text: engine.dailyMinutes.toFixed(1) + " / " + Math.round(engine.dailyGoal) + " min"
+            }
+            StepText {
+                text: "+"
+                onClicked: engine.dailyGoal += 5
+            }
+            Row {
+                spacing: 14
+                Text {
+                    color: Theme.capText
+                    font.pixelSize: 16
+                    text: engine.dailyMinutes.toFixed(1) + " / " + engine.dailyGoal + " min"
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 240
+                    height: 8
+                    radius: 4
+                    color: Theme.cap
+                    Rectangle {
+                        width: parent.width * Math.min(1, engine.dailyMinutes / engine.dailyGoal)
+                        height: parent.height
+                        radius: 4
+                        color: Theme.typedText
+                    }
                 }
             }
         }

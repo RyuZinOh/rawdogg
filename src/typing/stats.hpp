@@ -11,6 +11,8 @@ constexpr int unitKey(int evdev, bool shift) {
 struct UnitStat {
   static constexpr int kWindow = 32;
   static constexpr double kAlpha = 0.2;
+  static constexpr int kBestMinSamples = 10;
+  double bestWpm = 0.0;
 
   int hits = 0;
   int misses = 0;
@@ -35,6 +37,8 @@ struct UnitStat {
       return;
     meanMs = samples == 0 ? latencyMs : meanMs + kAlpha * (latencyMs - meanMs);
     ++samples;
+    if (samples >= kBestMinSamples && meanMs > 0.0)
+      bestWpm = std::max(bestWpm, 12000.0 / meanMs);
   }
 
   void addMiss() {
