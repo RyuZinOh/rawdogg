@@ -1,11 +1,14 @@
 #pragma once
 
 #include "app/keyboardmodel.hpp"
+#include "storage/store.hpp"
 #include "typing/progress.hpp"
 #include "typing/session.hpp"
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 #include <QtQmlIntegration>
 
 class TypingController : public QObject {
@@ -24,6 +27,7 @@ class TypingController : public QObject {
 
   Q_PROPERTY(QStringList clusters READ clusters NOTIFY progressChanged)
   Q_PROPERTY(int clusterIndex READ clusterIndex NOTIFY progressChanged)
+  Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
   Q_PROPERTY(bool missed READ missed NOTIFY progressChanged)
 
   Q_PROPERTY(bool training READ training NOTIFY progressChanged)
@@ -31,10 +35,12 @@ class TypingController : public QObject {
   Q_PROPERTY(QString gateSummary READ gateSummary NOTIFY progressChanged)
   Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY progressChanged)
   Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY progressChanged)
-  Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
   Q_PROPERTY(
       double targetWpm READ targetWpm WRITE setTargetWpm NOTIFY progressChanged)
+  Q_PROPERTY(QVariantList strip READ strip NOTIFY progressChanged)
   Q_PROPERTY(double wpm READ wpm NOTIFY progressChanged)
+  Q_PROPERTY(double avgWpm READ avgWpm NOTIFY progressChanged)
+  Q_PROPERTY(double wpmDelta READ wpmDelta NOTIFY progressChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -50,8 +56,9 @@ public:
   QAbstractItemModel *keys() { return &m_keyModel; }
 
   QStringList clusters() const;
-  QList<int> clusterStates() const;
+  QVariantList strip() const;
   int clusterIndex() const;
+  QList<int> clusterStates() const;
   bool missed() const { return m_missed; }
 
   bool training() const { return m_progress.active(); }
@@ -61,15 +68,13 @@ public:
   int focusKey2() const { return m_progress.focusEvdev(1); }
 
   double targetWpm() const { return m_progress.targetWpm(); }
-  void setTargetWpm(double wpm) {
-    m_progress.setTargetWpm(wpm);
-    QSettings().setValue("targetWpm", m_progress.targetWpm());
-    Q_EMIT progressChanged();
-  }
+  void setTargetWpm(double wpm);
   double wpm() const {
     const double w = m_session.wpm();
     return w > 0.0 ? w : m_lastWpm;
   }
+  double avgWpm() const;
+  double wpmDelta() const;
 
   void setTarget(const QString &text);
   Q_INVOKABLE bool setLayout(const QString &layout,
@@ -77,6 +82,7 @@ public:
   Q_INVOKABLE bool loadPhases(const QString &path);
   Q_INVOKABLE void keyPressed(int nativeScanCode, bool shift);
   Q_INVOKABLE void restart();
+  Q_INVOKABLE void resetProgress();
 
 Q_SIGNALS:
   void targetChanged();
@@ -86,10 +92,14 @@ Q_SIGNALS:
 
 private:
   void nextLesson();
+  QString phaseKey() const;
 
   Session m_session;
   Progress m_progress;
-  double m_lastWpm = 0.0;
   KeyboardModel m_keyModel;
+  Store m_store;
+  QString m_layout;
+  QString m_phasesFile;
+  double m_lastWpm = 0.0;
   bool m_missed = false;
 };

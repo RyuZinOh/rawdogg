@@ -8,7 +8,7 @@ namespace {
 
 constexpr int kMinAttempts = 20;
 constexpr double kMinAccuracy = 0.95;
-constexpr int kWords = 6;
+constexpr int kWords = 26;
 
 bool validWord(const QList<char32_t> &w) {
   for (qsizetype i = 0; i < w.size(); ++i) {
@@ -56,6 +56,32 @@ QString Progress::label() const {
       QString::number(static_cast<int>(s.phases.size())));
   if (m_complete)
     out += u"  (all phases done)"_s;
+  return out;
+}
+
+QList<Progress::UnitView> Progress::units(const Session &s) const {
+  QList<UnitView> out;
+  QList<char32_t> seen;
+  for (int i = 0; i < m_flat.size(); ++i) {
+    for (const char32_t ch : {m_flat[i].phase.first, m_flat[i].phase.second}) {
+      if (seen.contains(ch))
+        continue;
+      seen.append(ch);
+      UnitView v;
+      v.ch = ch;
+      v.locked = i > m_cur;
+      v.focus = i == m_cur;
+      if (const auto hit = findChar(m_keys, ch)) {
+        const UnitStat st =
+            s.stat(static_cast<int>(hit->key->evdev), hit->shift);
+        v.tries = st.recentCount;
+        v.acc = st.recentAccuracy();
+        v.wpm = st.samples > 0 && st.meanMs > 0 ? 12000.0 / st.meanMs : 0.0;
+        v.passed = unitPassed(s, ch);
+      }
+      out.append(v);
+    }
+  }
   return out;
 }
 

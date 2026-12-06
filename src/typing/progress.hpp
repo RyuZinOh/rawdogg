@@ -26,6 +26,20 @@ public:
   void advance();
   QString lesson() const;
 
+  int current() const { return m_cur; }
+  void setCurrent(int i) { m_cur = qBound(0, i, int(m_flat.size()) - 1); }
+
+  struct UnitView {
+    char32_t ch = 0;
+    bool locked = false;
+    bool passed = false;
+    bool focus = false;
+    int tries = 0;
+    double acc = 0.0;
+    double wpm = 0.0;
+  };
+  QList<UnitView> units(const Session &s) const;
+
 private:
   struct Entry {
     int stage;

@@ -12,7 +12,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick Sql)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 
@@ -71,6 +71,7 @@ target_link_libraries(rawdogg PRIVATE
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    Qt6::Sql
     PkgConfig::XKBCOMMON
 )
 

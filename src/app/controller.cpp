@@ -1,7 +1,11 @@
 #include "app/controller.hpp"
 #include "keyboard/keymap.hpp"
+#include <QFileInfo>
 #include <QList>
 #include <QTextBoundaryFinder>
+#include <QVariantMap>
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -25,11 +29,22 @@ qsizetype utf16Index(const QString &text, size_t codePoints) {
     idx += text[idx].isHighSurrogate() ? 2 : 1;
   return idx;
 }
+static double mean(const QList<double> &v) {
+  if (v.isEmpty())
+    return 0.0;
+  double s = 0.0;
+  for (const double x : v)
+    s += x;
+  return s / static_cast<double>(v.size());
+}
 
 } // namespace
 
 TypingController::TypingController(QObject *parent)
-    : QObject(parent), m_keyModel(this) {}
+    : QObject(parent), m_keyModel(this) {
+  m_store.open();
+  m_progress.setTargetWpm(m_store.loadInt(u"targetWpm"_s, 15));
+}
 
 QStringList TypingController::clusters() const {
   const QString &t = m_session.target();
@@ -40,6 +55,19 @@ QStringList TypingController::clusters() const {
     out << t.mid(starts[i], end - starts[i]);
   }
   return out;
+}
+
+int TypingController::clusterIndex() const {
+  const QString &t = m_session.target();
+  const QList<qsizetype> starts = clusterStarts(t);
+  const qsizetype idx = utf16Index(t, m_session.pos());
+  if (idx >= t.size())
+    return static_cast<int>(starts.size());
+  int cur = 0;
+  for (qsizetype i = 0; i < starts.size(); ++i)
+    if (starts[i] <= idx)
+      cur = static_cast<int>(i);
+  return cur;
 }
 
 QList<int> TypingController::clusterStates() const {
@@ -58,22 +86,29 @@ QList<int> TypingController::clusterStates() const {
     for (size_t i = cp; i < cp + n && i < pos; ++i)
       if (m_session.wrongAt(i))
         wrong = true;
-    out << (wrong ? 2 : pos >= cp + n ? 1 : 0);
+    out << (wrong ? 2 : (pos >= cp + n ? 1 : 0));
     cp += n;
   }
   return out;
 }
-int TypingController::clusterIndex() const {
-  const QString &t = m_session.target();
-  const QList<qsizetype> starts = clusterStarts(t);
-  const qsizetype idx = utf16Index(t, m_session.pos());
-  if (idx >= t.size())
-    return static_cast<int>(starts.size());
-  int cur = 0;
-  for (qsizetype i = 0; i < starts.size(); ++i)
-    if (starts[i] <= idx)
-      cur = static_cast<int>(i);
-  return cur;
+
+double TypingController::avgWpm() const {
+  return mean(m_store.recentWpm(m_layout, 10, 0));
+}
+
+double TypingController::wpmDelta() const {
+  const QList<double> prev = m_store.recentWpm(m_layout, 10, 10);
+  return prev.isEmpty() ? 0.0 : avgWpm() - mean(prev);
+}
+
+void TypingController::setTargetWpm(double wpm) {
+  m_progress.setTargetWpm(wpm);
+  m_store.saveInt(u"targetWpm"_s, qRound(m_progress.targetWpm()));
+  Q_EMIT progressChanged();
+}
+
+QString TypingController::phaseKey() const {
+  return u"phase:%1:%2"_s.arg(m_layout, m_phasesFile);
 }
 
 bool TypingController::setLayout(const QString &layout,
@@ -84,9 +119,11 @@ bool TypingController::setLayout(const QString &layout,
     Q_EMIT layoutError(err);
     return false;
   }
+  m_layout = variant.isEmpty() ? layout : layout + u"-"_s + variant;
   m_keyModel.setKeys(keys);
   m_progress.setKeys(keys);
   m_session.setKeys(std::move(keys));
+  m_session.setStats(m_store.loadStats(m_layout));
   m_keyModel.setStats(m_session.stats());
   Q_EMIT progressChanged();
   return true;
@@ -98,6 +135,8 @@ bool TypingController::loadPhases(const QString &path) {
     Q_EMIT phasesError(err);
     return false;
   }
+  m_phasesFile = QFileInfo(path).fileName();
+  m_progress.setCurrent(m_store.loadInt(phaseKey(), 0));
   nextLesson();
   Q_EMIT progressChanged();
   return true;
@@ -107,6 +146,25 @@ void TypingController::nextLesson() {
   m_missed = false;
   m_session.setTarget(m_progress.lesson());
   Q_EMIT targetChanged();
+}
+
+QVariantList TypingController::strip() const {
+  QVariantList out;
+  for (const Progress::UnitView &v : m_progress.units(m_session)) {
+    QString label = QString::fromUcs4(&v.ch, 1);
+    if (QChar::isMark(v.ch))
+      label = QString(QChar(char16_t(0x25CC))) + label;
+    QVariantMap m;
+    m.insert(u"label"_s, label);
+    m.insert(u"locked"_s, v.locked);
+    m.insert(u"passed"_s, v.passed);
+    m.insert(u"focus"_s, v.focus);
+    m.insert(u"tries"_s, v.tries);
+    m.insert(u"acc"_s, v.acc);
+    m.insert(u"wpm"_s, v.wpm);
+    out.append(m);
+  }
+  return out;
 }
 
 void TypingController::setTarget(const QString &text) {
@@ -124,18 +182,31 @@ void TypingController::restart() {
   Q_EMIT progressChanged();
 }
 
+void TypingController::resetProgress() {
+  m_store.clear(m_layout);
+  m_session.resetStats();
+  m_progress.setCurrent(0);
+  m_store.saveInt(phaseKey(), 0);
+  m_keyModel.setStats(m_session.stats());
+  nextLesson();
+  Q_EMIT progressChanged();
+}
+
 void TypingController::keyPressed(int nativeScanCode, bool shift) {
   const Session::Result r =
       m_session.press(nativeScanCode - kScanOffset, shift);
   if (r == Session::Result::Ignored)
     return;
-
   m_missed = r == Session::Result::Miss;
 
   if (m_progress.active() && m_session.finished()) {
     m_lastWpm = m_session.wpm();
-    if (m_progress.gatePassed(m_session))
+    const bool passed = m_progress.gatePassed(m_session);
+    if (passed)
       m_progress.advance();
+    m_store.saveStats(m_layout, m_session.stats());
+    m_store.saveInt(phaseKey(), m_progress.current());
+    m_store.logLesson(m_layout, m_progress.current(), m_lastWpm, passed);
     nextLesson();
   }
 
