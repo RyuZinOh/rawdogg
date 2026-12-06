@@ -55,6 +55,8 @@ public:
     int tries = 0;
     double acc = 0.0;
     double wpm = 0.0;
+    int stage = 0;
+    QString stageName;
   };
   QList<UnitView> units(const Session &s) const;
 

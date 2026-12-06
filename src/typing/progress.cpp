@@ -108,6 +108,8 @@ QList<Progress::UnitView> Progress::units(const Session &s) const {
       v.ch = ch;
       v.locked = i > m_cur;
       v.focus = i == m_cur;
+      v.stage = m_flat[i].stage;
+      v.stageName = m_stages[m_flat[i].stage].name;
       if (const auto hit = findChar(m_keys, ch)) {
         const UnitStat st =
             s.stat(static_cast<int>(hit->key->evdev), hit->shift);

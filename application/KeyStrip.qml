@@ -5,32 +5,66 @@ import rawdogg
 Flow {
     id: root
     required property TypingController engine
-
-    spacing: 3
-
+    readonly property var groups: {
+        const out = [];
+        const s = engine.strip;
+        for (let i = 0; i < s.length; ++i) {
+            if (out.length === 0 || out[out.length - 1].stage !== s[i].stage)
+                out.push({
+                    stage: s[i].stage,
+                    name: s[i].stageName,
+                    items: []
+                });
+            out[out.length - 1].items.push(s[i]);
+        }
+        return out.filter(g => g.items.some(u => !u.locked));
+    }
+    spacing: 22
     Repeater {
-        model: root.engine.strip
-
-        delegate: Rectangle {
-            id: chip
+        model: root.groups
+        delegate: Column {
+            id: grp
             required property var modelData
-            readonly property real ratio: Math.min(1, modelData.wpm / Math.max(1, root.engine.targetWpm))
-
-            width: 24
-            height: 24
-            radius: 4
-            opacity: modelData.locked ? 0.3 : 1
-            color: modelData.locked ? Theme.modCap : modelData.tries === 0 ? Theme.cap : Qt.hsla(0.02 + ratio * 0.3, 0.45, 0.5, 1)
-            border.width: modelData.focus ? 2 : 0
-            border.color: Theme.currentText
-
+            readonly property bool hasFocus: modelData.items.some(u => u.focus)
+            spacing: 6
             Text {
-                anchors.centerIn: parent
-                text: chip.modelData.label
-                color: chip.modelData.tries === 0 || chip.modelData.locked ? Theme.modCapText : Theme.background
-                font.pixelSize: 13
-                font.family: Theme.fontFamily
-                font.underline: chip.modelData.passed
+                text: grp.modelData.name.toUpperCase()
+                color: grp.hasFocus ? Theme.currentText : Theme.statusText
+                font.family: Theme.uiFamily
+                font.pixelSize: 10 * Theme.uiScale
+                font.letterSpacing: 1.4
+            }
+            Row {
+                spacing: 4
+                Repeater {
+                    model: grp.modelData.items
+                    delegate: Rectangle {
+                        id: chip
+                        required property var modelData
+                        readonly property real ratio: modelData.tries === 0 ? 0 : Math.min(1, modelData.wpm / Math.max(1, root.engine.targetWpm))
+                        readonly property real strength: modelData.tries === 0 ? 0 : 0.12 + 0.88 * ratio
+                        width: 28
+                        height: 28
+                        radius: 5
+                        opacity: modelData.locked ? 0.45 : 1
+                        color: modelData.locked ? Theme.modCap : Qt.tint(Theme.cap, Qt.rgba(Theme.nextCap.r, Theme.nextCap.g, Theme.nextCap.b, strength))
+                        border.width: modelData.focus ? 2 : 1
+                        border.color: modelData.focus ? Theme.nextCapBorder : modelData.passed ? Theme.nextCap : modelData.locked ? Theme.modCapBorder : Theme.capBorder
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 200
+                            }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            text: chip.modelData.label
+                            color: chip.modelData.locked ? Theme.modCapText : chip.strength > 0.6 ? Theme.nextCapText : Theme.capText
+                            font.pixelSize: 15
+                            font.family: Theme.fontFamily
+                            font.underline: chip.modelData.passed
+                        }
+                    }
+                }
             }
         }
     }

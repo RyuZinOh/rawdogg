@@ -13,8 +13,10 @@ Window {
     color: Theme.background
     title: "rawdogg"
 
-    readonly property real pad: 48
-    readonly property real u: Math.max(24, Math.min(56, (width - 2 * pad) / 15, (height - 480) / 5))
+    readonly property real pad: 32
+    readonly property real fontSize: Math.max(36, Math.min(60, height / 12))
+    readonly property real keyScale: 1
+    readonly property real u: Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560) / 5) * keyScale)
 
     TypingController {
         id: ctl
@@ -42,82 +44,66 @@ Window {
         }
     }
 
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        width: parent.width * Math.min(1, ctl.dailyMinutes / Math.max(1, ctl.dailyGoal))
-        height: 3
-        color: Theme.typedText
-    }
-
-    StatsHeader {
-        id: header
-        engine: ctl
-        onLayoutClicked: picker.open()
-        anchors.top: parent.top
-        anchors.topMargin: 28
-        anchors.left: parent.left
-        anchors.right: parent.right
+    ColumnLayout {
+        anchors.fill: parent
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
+        anchors.topMargin: 24
+        anchors.bottomMargin: 20
+        spacing: 20
+
+        StatsHeader {
+            engine: ctl
+            Layout.fillWidth: true
+            onLayoutClicked: picker.open()
+        }
+
+        KeyStrip {
+            engine: ctl
+            visible: ctl.training
+            Layout.fillWidth: true
+        }
+
+        DailyGoal {
+            engine: ctl
+            Layout.fillWidth: true
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ColumnLayout {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 40
+
+                TypingCard {
+                    engine: ctl
+                    fontSize: win.fontSize
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: win.fontSize * 3.2
+                }
+
+                KeyboardView {
+                    engine: ctl
+                    unit: win.u
+                    Layout.alignment: Qt.AlignHCenter
+                }
+            }
+        }
+
+        ControlsBar {
+            engine: ctl
+            visible: ctl.training
+            Layout.fillWidth: true
+        }
     }
+
     LayoutPicker {
         id: picker
         engine: ctl
         onClosed: input.forceActiveFocus()
-    }
-
-    KeyStrip {
-        id: strip
-        engine: ctl
-        visible: ctl.training
-        anchors.top: header.bottom
-        anchors.topMargin: 20
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-    }
-
-    ControlsBar {
-        id: controls
-        engine: ctl
-        visible: ctl.training
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 20
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-    }
-
-    Item {
-        id: stage
-        anchors.top: strip.visible ? strip.bottom : header.bottom
-        anchors.topMargin: 20
-        anchors.bottom: controls.visible ? controls.top : parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-
-        ColumnLayout {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 40
-
-            TypingCard {
-                engine: ctl
-                fontSize: Math.max(30, Math.min(52, win.height / 13))
-                Layout.fillWidth: true
-            }
-
-            KeyboardView {
-                engine: ctl
-                unit: win.u
-                Layout.alignment: Qt.AlignHCenter
-            }
-        }
     }
 }

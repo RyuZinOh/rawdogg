@@ -179,6 +179,8 @@ QVariantList TypingController::strip() const {
     m.insert(u"tries"_s, v.tries);
     m.insert(u"acc"_s, v.acc);
     m.insert(u"wpm"_s, v.wpm);
+    m.insert(u"stage"_s, v.stage);
+    m.insert(u"stageName"_s, v.stageName);
     out.append(m);
   }
   return out;

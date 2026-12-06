@@ -8,32 +8,34 @@ Column {
     property string sub: ""
     property color tint: Theme.currentText
 
-    spacing: 2
+    spacing: 0
 
     Text {
-        font.family: Theme.uiFamily
         text: root.label.toUpperCase()
         color: Theme.statusText
-        font.pixelSize: 11 * Theme.uiScale
-        font.letterSpacing: 1.5
+        opacity: 0.7
+        font.family: Theme.uiFamily
+        font.pixelSize: 10 * Theme.uiScale
+        font.letterSpacing: 1.6
     }
 
     Row {
-        spacing: 8
+        spacing: 6
         Text {
-            font.family: Theme.uiFamily
             id: main
             text: root.value
             color: root.tint
-            font.pixelSize: 26 * Theme.uiScale
-            font.weight: Font.DemiBold
+            font.family: Theme.uiFamily
+            font.pixelSize: 22 * Theme.uiScale
+            font.weight: Font.Medium
         }
         Text {
-            font.family: Theme.uiFamily
             visible: root.sub !== ""
             anchors.baseline: main.baseline
             text: root.sub
             color: root.tint
+            opacity: 0.75
+            font.family: Theme.uiFamily
             font.pixelSize: 12 * Theme.uiScale
         }
     }

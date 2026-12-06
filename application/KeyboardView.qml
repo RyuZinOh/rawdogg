@@ -26,6 +26,7 @@ Item {
             required property int hits
             required property int misses
             readonly property bool isNext: evdev === root.engine.nextKey
+            readonly property real missRate: hits + misses >= 5 ? misses / (hits + misses) : 0
             readonly property bool wordBase: base.length > 1 && base.charCodeAt(0) < 0x900
             readonly property bool wordShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
 
@@ -34,9 +35,14 @@ Item {
             width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
-            color: isNext ? (root.engine.missed ? Theme.missCap : Theme.nextCap) : Theme.cap
+            color: isNext ? (root.engine.missed ? Theme.missCap : Theme.nextCap) : Qt.tint(Theme.cap, Qt.rgba(0.8, 0.35, 0.35, Math.min(0.4, missRate * 1.2)))
             border.color: isNext ? (root.engine.missed ? Theme.missCapBorder : Theme.nextCapBorder) : Theme.capBorder
             border.width: isNext ? 2 : 1
+            Behavior on color {
+                ColorAnimation {
+                    duration: 90
+                }
+            }
 
             Text {
                 anchors.left: parent.left

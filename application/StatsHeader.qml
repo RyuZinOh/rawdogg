@@ -6,10 +6,10 @@ Item {
     required property TypingController engine
     signal layoutClicked
 
-    height: 48
+    height: 56
 
     Row {
-        spacing: 48
+        spacing: 40
 
         StatBlock {
             label: "Speed"
@@ -37,29 +37,32 @@ Item {
 
     Column {
         anchors.right: parent.right
-        spacing: 2
+        spacing: 6
 
-        StepText {
+        Rectangle {
             anchors.right: parent.right
-            text: root.engine.layoutLabel + "  ▾"
-            font.pixelSize: 14 * Theme.uiScale
-            onClicked: root.layoutClicked()
-        }
+            width: pill.implicitWidth + 24
+            height: 30
+            radius: 15
+            color: pillArea.containsMouse ? Theme.modCap : "transparent"
+            border.width: 1
+            border.color: Theme.capBorder
 
-        Text {
-            font.family: Theme.uiFamily
-            anchors.right: parent.right
-            visible: root.engine.training
-            text: root.engine.phaseLabel
-            color: Theme.statusText
-            font.pixelSize: 13 * Theme.uiScale
-        }
-        Text {
-            font.family: Theme.uiFamily
-            anchors.right: parent.right
-            text: root.engine.dailyMinutes.toFixed(1) + " / " + Math.round(root.engine.dailyGoal) + " min today"
-            color: Theme.statusText
-            font.pixelSize: 13 * Theme.uiScale
+            Text {
+                id: pill
+                anchors.centerIn: parent
+                text: root.engine.layoutLabel + "  ▾"
+                color: Theme.capText
+                font.family: Theme.uiFamily
+                font.pixelSize: 13 * Theme.uiScale
+            }
+            MouseArea {
+                id: pillArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.layoutClicked()
+            }
         }
     }
 }
