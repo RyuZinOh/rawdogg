@@ -18,7 +18,8 @@ Window {
     readonly property real pad: 32
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 12)))
     readonly property real keyScale: 1
-    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560) / 5) * keyScale))
+    readonly property real barHeight: 60
+    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560 - barHeight) / 5)) * keyScale)
 
     TypingController {
         id: ctl
@@ -62,7 +63,7 @@ Window {
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
         anchors.topMargin: 24
-        anchors.bottomMargin: 20
+        anchors.bottomMargin: 20 + win.barHeight
         spacing: 20
 
         StatsHeader {
@@ -129,5 +130,11 @@ Window {
         id: picker
         engine: ctl
         onClosed: input.forceActiveFocus()
+    }
+    BottomBar {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: win.barHeight
     }
 }
