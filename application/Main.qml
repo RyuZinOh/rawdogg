@@ -33,22 +33,25 @@ Window {
     Column {
         anchors.centerIn: parent
         spacing: 20
+
         Text {
             text: engine.target
             color: "#666"
             font.pixelSize: 48
             font.family: "Noto Sans Devanagari"
         }
+
         Text {
             text: engine.typed
             color: "#6c6"
             font.pixelSize: 48
             font.family: "Noto Sans Devanagari"
         }
+
         Text {
-            color: "#999"
+            color: engine.typable ? "#999" : "#c66"
             font.pixelSize: 18
-            text: engine.finished ? "done, errors: " + engine.errors : "next evdev: " + engine.nextKey + "  shift: " + engine.nextShift + "  errors: " + engine.errors
+            text: !engine.typable ? "not typable on this layout: " + engine.unreachable : engine.finished ? "done, errors: " + engine.errors : "next evdev: " + engine.nextKey + "  shift: " + engine.nextShift + "  errors: " + engine.errors
         }
     }
 }

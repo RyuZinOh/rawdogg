@@ -11,6 +11,8 @@ class TypingController : public QObject {
 
   Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY targetChanged)
   Q_PROPERTY(QString typed READ typed NOTIFY progressChanged)
+  Q_PROPERTY(QString unreachable READ unreachable NOTIFY progressChanged)
+  Q_PROPERTY(bool typable READ typable NOTIFY progressChanged)
   Q_PROPERTY(int nextKey READ nextKey NOTIFY progressChanged)
   Q_PROPERTY(bool nextShift READ nextShift NOTIFY progressChanged)
   Q_PROPERTY(int errors READ errors NOTIFY progressChanged)
@@ -25,6 +27,8 @@ public:
   bool nextShift() const { return m_session.nextShift(); }
   int errors() const { return m_session.errors(); }
   bool finished() const { return m_session.finished(); }
+  bool typable() const { return m_session.typable(); }
+  QString unreachable() const { return m_session.unreachable(); }
 
   void setTarget(const QString &text);
 

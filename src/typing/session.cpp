@@ -6,13 +6,28 @@ constexpr int kEvdevSpace = 57;
 
 void Session::setKeys(QList<KeyCap> keys) {
   m_keys = std::move(keys);
+  validate();
   updateNext();
 }
 
 void Session::setTarget(const QString &text) {
   m_targetText = text;
   m_target = text.toStdU32String();
+  validate();
   restart();
+}
+
+void Session::validate() {
+  m_unreachable.clear();
+  if (m_keys.isEmpty())
+    return;
+  for (const char32_t ch : m_target) {
+    if (ch == U' ' || findChar(m_keys, ch))
+      continue;
+    const QString s = QString::fromUcs4(&ch, 1);
+    if (!m_unreachable.contains(s))
+      m_unreachable += s;
+  }
 }
 
 void Session::restart() {
@@ -34,7 +49,7 @@ char32_t Session::charFor(int evdev, bool shift) const {
 }
 
 Session::Result Session::press(int evdev, bool shift) {
-  if (finished())
+  if (finished() || !typable())
     return Result::Ignored;
 
   const char32_t ch = charFor(evdev, shift);

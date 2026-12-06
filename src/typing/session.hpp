@@ -23,11 +23,15 @@ public:
   bool finished() const { return m_pos >= m_target.size(); }
   const QHash<int, int> &hits() const { return m_hits; }
   const QHash<int, int> &misses() const { return m_misses; }
+  bool typable() const { return m_unreachable.isEmpty(); }
+  const QString &unreachable() const { return m_unreachable; }
 
 private:
   char32_t charFor(int evdev, bool shift) const;
   void updateNext();
+  void validate();
 
+  QString m_unreachable;
   QList<KeyCap> m_keys;
   std::u32string m_target;
   QString m_targetText;
