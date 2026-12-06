@@ -46,7 +46,7 @@ Item {
             font.family: Theme.uiFamily
             visible: !root.engine.typable
             color: Theme.error
-            font.pixelSize: 14 * Theme.uiScale
+            font.pixelSize: Theme.ui(14)
             text: "not typable on this layout: " + root.engine.unreachable
         }
 
@@ -55,7 +55,7 @@ Item {
             visible: root.engine.training && root.engine.lastResult !== ""
             color: root.engine.lastPassed ? Theme.onSurfaceColor : Theme.error
             opacity: 0.8
-            font.pixelSize: 12 * Theme.uiScale
+            font.pixelSize: Theme.ui(12)
             text: root.engine.lastPassed ? root.engine.lastResult : "not passed: " + root.engine.lastResult
         }
     }

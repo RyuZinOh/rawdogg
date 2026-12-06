@@ -7,7 +7,7 @@ Text {
     signal clicked
 
     color: area.containsMouse ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
-    font.pixelSize: 18 * Theme.uiScale
+    font.pixelSize: Theme.ui(18)
     MouseArea {
         id: area
         anchors.fill: parent

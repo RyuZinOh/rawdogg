@@ -16,9 +16,9 @@ Window {
     property var down: ({})
 
     readonly property real pad: 32
-    readonly property real fontSize: Math.max(36, Math.min(60, height / 12))
+    readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 12)))
     readonly property real keyScale: 1
-    readonly property real u: Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560) / 5) * keyScale)
+    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560) / 5) * keyScale))
 
     TypingController {
         id: ctl
@@ -86,6 +86,16 @@ Window {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            Text {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                visible: ctl.training
+                text: ctl.gateSummary
+                color: Theme.onSurfaceVariantColor
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.ui(14)
+                lineHeight: 1.3
+            }
             ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right

@@ -54,7 +54,7 @@ Item {
                 text: root.engine.layoutLabel + "  ▾"
                 color: Theme.onSurfaceColor
                 font.family: Theme.uiFamily
-                font.pixelSize: 13 * Theme.uiScale
+                font.pixelSize: Theme.ui(13)
             }
             MouseArea {
                 id: pillArea

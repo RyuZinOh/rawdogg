@@ -15,7 +15,7 @@ Column {
         color: Theme.onSurfaceVariantColor
         opacity: 0.7
         font.family: Theme.uiFamily
-        font.pixelSize: 10 * Theme.uiScale
+        font.pixelSize: Theme.ui(10)
         font.letterSpacing: 1.6
     }
 
@@ -26,7 +26,7 @@ Column {
             text: root.value
             color: root.tint
             font.family: Theme.uiFamily
-            font.pixelSize: 22 * Theme.uiScale
+            font.pixelSize: Theme.ui(22)
             font.weight: Font.Medium
         }
         Text {
@@ -36,7 +36,7 @@ Column {
             color: root.tint
             opacity: 0.75
             font.family: Theme.uiFamily
-            font.pixelSize: 12 * Theme.uiScale
+            font.pixelSize: Theme.ui(12)
         }
     }
 }

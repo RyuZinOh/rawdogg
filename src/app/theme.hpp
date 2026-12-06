@@ -88,6 +88,7 @@ class Theme : public QObject {
 public:
   explicit Theme(QObject *parent = nullptr);
   Q_INVOKABLE void reload();
+  Q_INVOKABLE int ui(qreal px) const { return qRound(px * m_uiScale); }
 
 Q_SIGNALS:
   void changed();

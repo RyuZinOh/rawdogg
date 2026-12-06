@@ -17,7 +17,7 @@ Item {
         text: "Daily goal"
         color: Theme.onSurfaceVariantColor
         font.family: Theme.uiFamily
-        font.pixelSize: 13 * Theme.uiScale
+        font.pixelSize: Theme.ui(13)
     }
 
     Text {
@@ -28,7 +28,7 @@ Item {
         text: Math.round(root.frac * 100) + "% / " + Math.round(root.engine.dailyGoal) + " min"
         color: Theme.onSurfaceColor
         font.family: Theme.uiFamily
-        font.pixelSize: 13 * Theme.uiScale
+        font.pixelSize: Theme.ui(13)
     }
 
     Rectangle {

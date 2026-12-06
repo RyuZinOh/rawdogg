@@ -31,7 +31,7 @@ Flow {
                 text: grp.modelData.name.toUpperCase()
                 color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
                 font.family: Theme.uiFamily
-                font.pixelSize: 10 * Theme.uiScale
+                font.pixelSize: Theme.ui(10)
                 font.letterSpacing: 1.4
             }
             Row {
