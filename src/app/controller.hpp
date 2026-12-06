@@ -93,7 +93,8 @@ public:
   void setTarget(const QString &text);
   Q_INVOKABLE bool setLayout(const QString &layout,
                              const QString &variant = QString());
-  Q_INVOKABLE bool loadPhases(const QString &path);
+  Q_INVOKABLE bool loadPhases(const QString &path,
+                              const QString &wordsPath = QString());
   Q_INVOKABLE void keyPressed(int nativeScanCode, bool shift);
   Q_INVOKABLE void restart();
   Q_INVOKABLE void resetProgress();

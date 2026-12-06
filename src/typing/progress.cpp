@@ -1,4 +1,5 @@
 #include "typing/progress.hpp"
+#include <QFile>
 #include <QRandomGenerator>
 #include <QStringList>
 
@@ -9,6 +10,8 @@ namespace {
 constexpr int kMinAttempts = 20;
 constexpr double kMinAccuracy = 0.95;
 constexpr int kWords = 26;
+constexpr double kRealShare = 0.75;
+constexpr int kMinFocusWords = 2;
 
 bool validWord(const QList<char32_t> &w) {
   for (qsizetype i = 0; i < w.size(); ++i) {
@@ -39,6 +42,26 @@ char32_t pickWeighted(const QList<char32_t> &units,
       return units[i];
   }
   return units.last();
+}
+
+qsizetype pickIndex(const QList<double> &weights, QRandomGenerator &rng) {
+  double total = 0.0;
+  for (const double w : weights)
+    total += w;
+  if (total <= 0.0)
+    return -1;
+  double r = rng.generateDouble() * total;
+  for (qsizetype i = 0; i < weights.size(); ++i) {
+    if (weights[i] <= 0.0)
+      continue;
+    r -= weights[i];
+    if (r <= 0.0)
+      return i;
+  }
+  for (qsizetype i = weights.size() - 1; i >= 0; --i)
+    if (weights[i] > 0.0)
+      return i;
+  return -1;
 }
 
 } // namespace
@@ -198,6 +221,108 @@ QList<char32_t> Progress::pool() const {
   return out;
 }
 
+bool Progress::loadWords(const QString &path, QString &error) {
+  QFile f(path);
+  if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    error = u"cannot open %1"_s.arg(path);
+    return false;
+  }
+  const QString text = QString::fromUtf8(f.readAll());
+  m_words.clear();
+
+  QString key;
+  const qsizetype n = text.size();
+  qsizetype i = 0;
+  while (i < n) {
+    const QChar c = text[i];
+    if (c == u'#') {
+      while (i < n && text[i] != u'\n')
+        ++i;
+    } else if (c == u'"') {
+      ++i;
+      QString s;
+      while (i < n && text[i] != u'"' && text[i] != u'\n') {
+        s += text[i];
+        ++i;
+      }
+      if (i >= n || text[i] != u'"') {
+        m_words.clear();
+        error = u"unterminated string in %1"_s.arg(path);
+        return false;
+      }
+      ++i;
+      s = s.trimmed();
+      if (key == u"words"_s && !s.isEmpty()) {
+        bool hasSpace = false;
+        for (const QChar ch : s)
+          if (ch.isSpace())
+            hasSpace = true;
+        if (!hasSpace) {
+          Word w;
+          w.text = s;
+          for (const uint cp : s.toUcs4())
+            w.cps.append(static_cast<char32_t>(cp));
+          m_words.append(w);
+        }
+      }
+    } else if (c.isLetter() || c == u'_') {
+      key.clear();
+      while (i < n && (text[i].isLetterOrNumber() || text[i] == u'_')) {
+        key += text[i];
+        ++i;
+      }
+    } else {
+      ++i;
+    }
+  }
+  return true;
+}
+QStringList Progress::pickWords(const Session &s, const QList<char32_t> &units,
+                                int count, bool focusOnly, int minCandidates,
+                                QRandomGenerator &rng) const {
+  QList<const Word *> cand;
+  for (const Word &w : m_words) {
+    bool ok = true;
+    for (const char32_t ch : w.cps) {
+      if (!units.contains(ch)) {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok)
+      continue;
+    if (focusOnly) {
+      const Phase &f = m_flat[m_cur].phase;
+      if (!w.cps.contains(f.first) && !w.cps.contains(f.second))
+        continue;
+    }
+    cand.append(&w);
+  }
+  if (cand.isEmpty() || cand.size() < minCandidates)
+    return {};
+
+  QList<double> weights;
+  for (const Word *w : cand) {
+    double sum = 0.0;
+    for (const char32_t ch : w->cps)
+      sum += weight(s, ch);
+    weights.append(sum / static_cast<double>(w->cps.size()));
+  }
+
+  QList<double> live = weights;
+  QStringList out;
+  while (out.size() < count) {
+    const qsizetype i = pickIndex(live, rng);
+    if (i < 0) {
+      live = weights;
+      continue;
+    }
+    out << cand[i]->text;
+    live[i] = 0.0;
+  }
+  return out;
+}
+
 double Progress::weight(const Session &s, char32_t ch) const {
   const auto hit = findChar(m_keys, ch);
   if (!hit)
@@ -218,6 +343,17 @@ QString Progress::lesson(const Session &s) const {
   const QList<char32_t> units = pool();
   const Phase &f = m_flat[m_cur].phase;
 
+  QStringList words;
+  if (m_complete) {
+    words = pickWords(s, units, kWords, false, 1, rng);
+  } else {
+    const int want = qRound(kWords * kRealShare);
+    words = pickWords(s, units, want, true, kMinFocusWords, rng);
+    if (words.isEmpty())
+      words = pickWords(s, units, want / 2, false, 4, rng);
+  }
+  const int need = kWords - static_cast<int>(words.size());
+
   QList<double> weights;
   for (const char32_t ch : units)
     weights.append(weight(s, ch));
@@ -227,8 +363,7 @@ QString Progress::lesson(const Session &s) const {
     if (QChar::isLetter(ch))
       letters.append(ch);
 
-  QStringList words;
-  for (int w = 0; w < kWords; ++w) {
+  for (int w = 0; w < need; ++w) {
     const int len = 2 + rng.bounded(3);
     QList<char32_t> word;
     for (int attempt = 0; attempt < 60; ++attempt) {
@@ -251,5 +386,8 @@ QString Progress::lesson(const Session &s) const {
     }
     words << toString(word);
   }
+
+  for (int i = static_cast<int>(words.size()) - 1; i > 0; --i)
+    words.swapItemsAt(i, rng.bounded(i + 1));
   return words.join(u' ');
 }

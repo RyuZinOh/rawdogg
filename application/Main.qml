@@ -37,7 +37,7 @@ Window {
         target: "सा सु से सो"
         Component.onCompleted: {
             setLayout("np");
-            loadPhases(":/qt/qml/rawdogg/data/np.toml");
+            loadPhases(":/qt/qml/rawdogg/data/np.toml", ":/qt/qml/rawdogg/data/words_np.toml");
         }
         onLayoutError: m => console.log("layout error:", m)
         onPhasesError: m => console.log("phases error:", m)

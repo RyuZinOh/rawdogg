@@ -140,12 +140,15 @@ bool TypingController::setLayout(const QString &layout,
   return true;
 }
 
-bool TypingController::loadPhases(const QString &path) {
+bool TypingController::loadPhases(const QString &path,
+                                  const QString &wordsPath) {
   QString err;
   if (!m_progress.load(path, err)) {
     Q_EMIT phasesError(err);
     return false;
   }
+  if (!wordsPath.isEmpty() && !m_progress.loadWords(wordsPath, err))
+    Q_EMIT phasesError(err);
   m_phasesFile = QFileInfo(path).fileName();
   m_progress.setCurrent(m_store.loadInt(phaseKey(), 0));
   nextLesson();

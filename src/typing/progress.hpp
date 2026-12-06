@@ -1,5 +1,6 @@
 #pragma once
 
+#include "QRandomGenerator"
 #include "keyboard/keymap.hpp"
 #include "typing/phases.hpp"
 #include "typing/session.hpp"
@@ -26,9 +27,18 @@ public:
   QString gateReason(const Session &s) const;
   void advance();
   QString lesson(const Session &s) const;
+  bool loadWords(const QString &path, QString &error);
+  int wordCount() const { return static_cast<int>(m_words.size()); }
 
-  int current() const { return m_cur; }
-  void setCurrent(int i) { m_cur = qBound(0, i, int(m_flat.size()) - 1); }
+  int current() const {
+    return m_complete ? static_cast<int>(m_flat.size()) : m_cur;
+  }
+  void setCurrent(int i) {
+    if (m_flat.isEmpty())
+      return;
+    m_complete = i >= m_flat.size();
+    m_cur = qBound(0, i, static_cast<int>(m_flat.size()) - 1);
+  }
 
   struct UnitView {
     char32_t ch = 0;
@@ -48,6 +58,14 @@ private:
     int index;
     Phase phase;
   };
+  struct Word {
+    QString text;
+    QList<char32_t> cps;
+  };
+  QStringList pickWords(const Session &s, const QList<char32_t> &units,
+                        int count, bool focusOnly, int minCandidates,
+                        QRandomGenerator &rng) const;
+  QList<Word> m_words;
 
   bool unitPassed(const Session &s, char32_t ch) const;
   QList<char32_t> pool() const;

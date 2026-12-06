@@ -41,6 +41,7 @@ qt_add_qml_module(rawdogg
     SOURCES ${CPP_SOURCES}
     RESOURCES
         data/np.toml
+        data/words_np.toml
 )
 
 target_include_directories(rawdogg PRIVATE
