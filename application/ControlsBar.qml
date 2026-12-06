@@ -10,7 +10,7 @@ Item {
     Text {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        color: Theme.statusText
+        color: Theme.onSurfaceVariantColor
         font.pixelSize: 12 * Theme.uiScale
         font.family: Theme.fontFamily
         text: root.engine.gateSummary
@@ -25,7 +25,7 @@ Item {
             font.family: Theme.uiFamily
             anchors.verticalCenter: parent.verticalCenter
             text: "TARGET"
-            color: Theme.statusText
+            color: Theme.onSurfaceVariantColor
             font.pixelSize: 11 * Theme.uiScale
             font.letterSpacing: 1.5
         }
@@ -37,7 +37,7 @@ Item {
             font.family: Theme.uiFamily
             anchors.verticalCenter: parent.verticalCenter
             text: Math.round(root.engine.targetWpm) + " wpm"
-            color: Theme.capText
+            color: Theme.onSurfaceColor
             font.pixelSize: 14 * Theme.uiScale
         }
         StepText {
@@ -54,7 +54,7 @@ Item {
             font.family: Theme.uiFamily
             anchors.verticalCenter: parent.verticalCenter
             text: "GOAL"
-            color: Theme.statusText
+            color: Theme.onSurfaceVariantColor
             font.pixelSize: 11 * Theme.uiScale
             font.letterSpacing: 1.5
         }
@@ -66,7 +66,7 @@ Item {
             font.family: Theme.uiFamily
             anchors.verticalCenter: parent.verticalCenter
             text: Math.round(root.engine.dailyGoal) + " min"
-            color: Theme.capText
+            color: Theme.onSurfaceColor
             font.pixelSize: 14 * Theme.uiScale
         }
         StepText {

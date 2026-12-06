@@ -15,7 +15,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 90
         text: "Daily goal"
-        color: Theme.statusText
+        color: Theme.onSurfaceVariantColor
         font.family: Theme.uiFamily
         font.pixelSize: 13 * Theme.uiScale
     }
@@ -26,7 +26,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 130
         text: Math.round(root.frac * 100) + "% / " + Math.round(root.engine.dailyGoal) + " min"
-        color: Theme.currentText
+        color: Theme.onSurfaceColor
         font.family: Theme.uiFamily
         font.pixelSize: 13 * Theme.uiScale
     }
@@ -38,13 +38,13 @@ Item {
         width: Math.min(420, parent.width - label.width - value.width)
         height: 7
         radius: 3.5
-        color: Theme.cap
+        color: Theme.surfaceContainer
 
         Rectangle {
             width: Math.max(parent.height, parent.width * root.frac)
             height: parent.height
             radius: 3.5
-            color: root.frac >= 1 ? Theme.nextCapBorder : Theme.typedText
+            color: root.frac >= 1 ? Theme.primary : Theme.primary
             visible: root.engine.dailyMinutes > 0
             Behavior on width {
                 NumberAnimation {

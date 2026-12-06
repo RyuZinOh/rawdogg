@@ -35,8 +35,8 @@ Popup {
     }
 
     background: Rectangle {
-        color: Theme.cap
-        border.color: Theme.capBorder
+        color: Theme.surfaceContainer
+        border.color: Theme.outlineVariant
         radius: 12
     }
 
@@ -52,15 +52,15 @@ Popup {
             anchors.right: parent.right
             height: 40
             placeholderText: "search layouts"
-            color: Theme.currentText
-            placeholderTextColor: Theme.statusText
+            color: Theme.onSurfaceColor
+            placeholderTextColor: Theme.onSurfaceVariantColor
             font.family: Theme.uiFamily
             font.pixelSize: 15
             leftPadding: 12
             background: Rectangle {
                 color: Theme.background
                 radius: 8
-                border.color: search.activeFocus ? Theme.nextCapBorder : Theme.capBorder
+                border.color: search.activeFocus ? Theme.primary : Theme.outlineVariant
             }
             onAccepted: {
                 if (root.filtered.length > 0)
@@ -87,7 +87,7 @@ Popup {
                 width: ListView.view.width
                 height: 36
                 radius: 6
-                color: hover.containsMouse ? Theme.modCap : "transparent"
+                color: hover.containsMouse ? Theme.surfaceContainerLow : "transparent"
 
                 Text {
                     anchors.left: parent.left
@@ -97,7 +97,7 @@ Popup {
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: (row.modelData.variant !== "" ? "    " : "") + row.modelData.title
-                    color: row.current ? Theme.typedText : Theme.capText
+                    color: row.current ? Theme.primary : Theme.onSurfaceColor
                     font.family: Theme.uiFamily
                     font.pixelSize: 14
                 }
@@ -107,7 +107,7 @@ Popup {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.key
-                    color: Theme.statusText
+                    color: Theme.onSurfaceVariantColor
                     font.family: Theme.uiFamily
                     font.pixelSize: 12
                 }

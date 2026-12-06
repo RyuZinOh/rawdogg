@@ -6,7 +6,7 @@ Text {
     id: root
     signal clicked
 
-    color: area.containsMouse ? Theme.currentText : Theme.statusText
+    color: area.containsMouse ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
     font.pixelSize: 18 * Theme.uiScale
     MouseArea {
         id: area

@@ -15,7 +15,7 @@ Item {
     function render(clusters, idx, states) {
         let out = "";
         for (let i = 0; i < clusters.length; ++i) {
-            const c = states[i] === 2 ? Theme.errorText : states[i] === 1 ? Theme.typedText : Theme.targetText;
+            const c = states[i] === 2 ? Theme.error : states[i] === 1 ? Theme.onSurfaceColor : Theme.outline;
             let t = "<font color='" + c + "'>" + esc(clusters[i]) + "</font>";
             if (i === idx)
                 t = "<u>" + t + "</u>";
@@ -45,7 +45,7 @@ Item {
         Text {
             font.family: Theme.uiFamily
             visible: !root.engine.typable
-            color: Theme.errorText
+            color: Theme.error
             font.pixelSize: 14 * Theme.uiScale
             text: "not typable on this layout: " + root.engine.unreachable
         }
@@ -53,7 +53,7 @@ Item {
         Text {
             font.family: Theme.uiFamily
             visible: root.engine.training && root.engine.lastResult !== ""
-            color: root.engine.lastPassed ? Theme.typedText : Theme.errorText
+            color: root.engine.lastPassed ? Theme.onSurfaceColor : Theme.error
             opacity: 0.8
             font.pixelSize: 12 * Theme.uiScale
             text: root.engine.lastPassed ? root.engine.lastResult : "not passed: " + root.engine.lastResult

@@ -6,13 +6,13 @@ Column {
     property string label
     property string value
     property string sub: ""
-    property color tint: Theme.currentText
+    property color tint: Theme.onSurfaceColor
 
     spacing: 0
 
     Text {
         text: root.label.toUpperCase()
-        color: Theme.statusText
+        color: Theme.onSurfaceVariantColor
         opacity: 0.7
         font.family: Theme.uiFamily
         font.pixelSize: 10 * Theme.uiScale

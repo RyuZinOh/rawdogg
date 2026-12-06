@@ -8,22 +8,29 @@ Rectangle {
     property real gy: 0
     property real gw: 1
     property bool active: false
+    property bool down: false
     property string label: ""
-
     x: gx * unit
     y: gy * unit
     width: gw * unit - 4
     height: unit - 4
     radius: Theme.keyRadius
-    color: active ? Theme.nextCap : Theme.modCap
-    border.color: active ? Theme.nextCapBorder : Theme.modCapBorder
-    border.width: active ? 2 : 1
+    color: down ? Theme.primary : Theme.surfaceContainerLow
+    border.color: active || down ? Theme.primary : Theme.outlineVariant
+    border.width: active || down ? 2 : 1
+
+    Behavior on color {
+        ColorAnimation {
+            duration: 90
+        }
+    }
 
     Text {
         font.family: Theme.uiFamily
         anchors.centerIn: parent
         text: root.label
-        color: root.active ? Theme.nextCapText : Theme.modCapText
+        color: root.down ? Theme.onPrimaryColor : root.active ? Theme.primary : Theme.onSurfaceVariantColor
+        font.bold: root.active
         font.pixelSize: Math.round(root.unit * 0.22)
     }
 }

@@ -13,28 +13,49 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr const char *kDefaults = R"toml([colors]
-background = "#111111"
-target_text = "#666666"
-typed_text = "#66cc66"
-current_text = "#ffffff"
-status_text = "#999999"
-error_text = "#cc6666"
+primary = "#a0ec4c"
+on_primary = "#1d3700"
+primary_container = "#2c5000"
+on_primary_container = "#bbf76a"
 
-cap = "#1c1c1c"
-cap_border = "#333333"
-cap_text = "#cccccc"
-cap_shift_text = "#999999"
+secondary = "#bfcbad"
+on_secondary = "#2a331e"
+secondary_container = "#404a33"
+on_secondary_container = "#dbe7c8"
 
-next_cap = "#2a7a4a"
-next_cap_border = "#66cc66"
-next_cap_text = "#ffffff"
+tertiary = "#a0cfd0"
+on_tertiary = "#003739"
+tertiary_container = "#1e4e4f"
+on_tertiary_container = "#bcebec"
 
-miss_cap = "#2a1717"
-miss_cap_border = "#aa4444"
+error = "#ffb4ab"
+on_error = "#690005"
+error_container = "#93000a"
+on_error_container = "#ffdad6"
 
-mod_cap = "#161616"
-mod_cap_border = "#2a2a2a"
-mod_cap_text = "#777777"
+background = "#10150b"
+on_background = "#e0e4d3"
+surface = "#10150b"
+on_surface = "#e0e4d3"
+surface_variant = "#414937"
+on_surface_variant = "#c1cab2"
+
+surface_container_lowest = "#0b0f06"
+surface_container_low = "#181d13"
+surface_container = "#1c2116"
+surface_container_high = "#262b20"
+surface_container_highest = "#31362a"
+
+outline = "#8b947e"
+outline_variant = "#414937"
+
+inverse_surface = "#e0e4d3"
+inverse_on_surface = "#2d3228"
+inverse_primary = "#356a00"
+
+scrim = "#000000"
+shadow = "#000000"
+surface_tint = "#a0ec4c"
 
 [font]
 family = "Noto Sans Devanagari"
@@ -119,10 +140,8 @@ Theme::Theme(QObject *parent) : QObject(parent) {
     if (f.open(QIODevice::WriteOnly | QIODevice::Text))
       f.write(kDefaults);
   }
-
   reload();
   rewatch();
-
   connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] {
     QTimer::singleShot(50, this, [this] {
       reload();
@@ -139,7 +158,6 @@ void Theme::rewatch() {
 
 void Theme::reload() {
   Table t = parse(QString::fromUtf8(kDefaults));
-
   QFile f(themePath());
   if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
     const Table user = parse(QString::fromUtf8(f.readAll()));
@@ -147,28 +165,49 @@ void Theme::reload() {
       t.insert(it.key(), it.value());
   }
 
-  readColor(t, u"colors.background"_s, m_background);
-  readColor(t, u"colors.target_text"_s, m_targetText);
-  readColor(t, u"colors.typed_text"_s, m_typedText);
-  readColor(t, u"colors.current_text"_s, m_currentText);
-  readColor(t, u"colors.status_text"_s, m_statusText);
-  readColor(t, u"colors.error_text"_s, m_errorText);
-
-  readColor(t, u"colors.cap"_s, m_cap);
-  readColor(t, u"colors.cap_border"_s, m_capBorder);
-  readColor(t, u"colors.cap_text"_s, m_capText);
-  readColor(t, u"colors.cap_shift_text"_s, m_capShiftText);
-
-  readColor(t, u"colors.next_cap"_s, m_nextCap);
-  readColor(t, u"colors.next_cap_border"_s, m_nextCapBorder);
-  readColor(t, u"colors.next_cap_text"_s, m_nextCapText);
-
-  readColor(t, u"colors.miss_cap"_s, m_missCap);
-  readColor(t, u"colors.miss_cap_border"_s, m_missCapBorder);
-
-  readColor(t, u"colors.mod_cap"_s, m_modCap);
-  readColor(t, u"colors.mod_cap_border"_s, m_modCapBorder);
-  readColor(t, u"colors.mod_cap_text"_s, m_modCapText);
+  struct ColorEntry {
+    const char *key;
+    QColor Theme::*dst;
+  };
+  const ColorEntry colors[] = {
+      {"colors.primary", &Theme::m_primary},
+      {"colors.on_primary", &Theme::m_onPrimary},
+      {"colors.primary_container", &Theme::m_primaryContainer},
+      {"colors.on_primary_container", &Theme::m_onPrimaryContainer},
+      {"colors.secondary", &Theme::m_secondary},
+      {"colors.on_secondary", &Theme::m_onSecondary},
+      {"colors.secondary_container", &Theme::m_secondaryContainer},
+      {"colors.on_secondary_container", &Theme::m_onSecondaryContainer},
+      {"colors.tertiary", &Theme::m_tertiary},
+      {"colors.on_tertiary", &Theme::m_onTertiary},
+      {"colors.tertiary_container", &Theme::m_tertiaryContainer},
+      {"colors.on_tertiary_container", &Theme::m_onTertiaryContainer},
+      {"colors.error", &Theme::m_error},
+      {"colors.on_error", &Theme::m_onError},
+      {"colors.error_container", &Theme::m_errorContainer},
+      {"colors.on_error_container", &Theme::m_onErrorContainer},
+      {"colors.background", &Theme::m_background},
+      {"colors.on_background", &Theme::m_onBackground},
+      {"colors.surface", &Theme::m_surface},
+      {"colors.on_surface", &Theme::m_onSurface},
+      {"colors.surface_variant", &Theme::m_surfaceVariant},
+      {"colors.on_surface_variant", &Theme::m_onSurfaceVariant},
+      {"colors.surface_container_lowest", &Theme::m_surfaceContainerLowest},
+      {"colors.surface_container_low", &Theme::m_surfaceContainerLow},
+      {"colors.surface_container", &Theme::m_surfaceContainer},
+      {"colors.surface_container_high", &Theme::m_surfaceContainerHigh},
+      {"colors.surface_container_highest", &Theme::m_surfaceContainerHighest},
+      {"colors.outline", &Theme::m_outline},
+      {"colors.outline_variant", &Theme::m_outlineVariant},
+      {"colors.inverse_surface", &Theme::m_inverseSurface},
+      {"colors.inverse_on_surface", &Theme::m_inverseOnSurface},
+      {"colors.inverse_primary", &Theme::m_inversePrimary},
+      {"colors.scrim", &Theme::m_scrim},
+      {"colors.shadow", &Theme::m_shadow},
+      {"colors.surface_tint", &Theme::m_surfaceTint},
+  };
+  for (const ColorEntry &e : colors)
+    readColor(t, QString::fromLatin1(e.key), this->*e.dst);
 
   readString(t, u"font.family"_s, m_fontFamily);
   readString(t, u"font.ui"_s, m_uiFamily);

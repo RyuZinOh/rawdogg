@@ -6,15 +6,13 @@ Item {
     id: root
     required property TypingController engine
     property real unit: 40
-
+    property var pressed: ({})
     readonly property var rowOffset: [0, 1.5, 1.75, 2.25]
-
     implicitWidth: 15 * unit
     implicitHeight: 5 * unit
 
     Repeater {
         model: root.engine.keys
-
         delegate: Rectangle {
             id: cap
             required property string name
@@ -26,18 +24,21 @@ Item {
             required property int hits
             required property int misses
             readonly property bool isNext: evdev === root.engine.nextKey
+            readonly property bool isDown: !!root.pressed[evdev]
+            readonly property bool bad: root.engine.missed
             readonly property real missRate: hits + misses >= 5 ? misses / (hits + misses) : 0
             readonly property bool wordBase: base.length > 1 && base.charCodeAt(0) < 0x900
             readonly property bool wordShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
-
+            readonly property color onFill: bad ? Theme.onErrorContainerColor : Theme.onPrimaryColor
             x: (root.rowOffset[row] + col) * root.unit
             y: row * root.unit
             width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
-            color: isNext ? (root.engine.missed ? Theme.missCap : Theme.nextCap) : Qt.tint(Theme.cap, Qt.rgba(0.8, 0.35, 0.35, Math.min(0.4, missRate * 1.2)))
-            border.color: isNext ? (root.engine.missed ? Theme.missCapBorder : Theme.nextCapBorder) : Theme.capBorder
-            border.width: isNext ? 2 : 1
+            color: isDown ? (bad ? Theme.errorContainer : Theme.primary) : Qt.tint(Theme.surfaceContainer, Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, Math.min(0.6, missRate * 1.5)))
+            border.width: isNext || isDown ? 2 : 1
+            border.color: isNext || isDown ? (bad ? Theme.error : Theme.primary) : Theme.outlineVariant
+
             Behavior on color {
                 ColorAnimation {
                     duration: 90
@@ -49,16 +50,19 @@ Item {
                 anchors.top: parent.top
                 anchors.margins: 5
                 text: cap.shifted
-                color: root.engine.nextShift && cap.isNext ? Theme.nextCapText : Theme.capShiftText
+                color: cap.isDown ? cap.onFill : cap.isNext && root.engine.nextShift ? Theme.primary : Theme.onSurfaceVariantColor
+                font.bold: cap.isNext && root.engine.nextShift
                 font.pixelSize: Math.round(root.unit * (cap.wordShifted ? 0.16 : 0.3))
                 font.family: Theme.fontFamily
             }
+
             Text {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: 5
                 text: cap.base
-                color: cap.isNext && !root.engine.nextShift ? Theme.nextCapText : Theme.capText
+                color: cap.isDown ? cap.onFill : cap.isNext && !root.engine.nextShift ? Theme.primary : Theme.onSurfaceColor
+                font.bold: cap.isNext && !root.engine.nextShift
                 font.pixelSize: Math.round(root.unit * (cap.wordShifted ? 0.2 : 0.3))
                 font.family: Theme.fontFamily
             }
@@ -71,6 +75,7 @@ Item {
         gy: 0
         gw: 2
         label: "Backspace"
+        down: !!root.pressed[14]
     }
     SpecialKey {
         unit: root.unit
@@ -78,6 +83,7 @@ Item {
         gy: 1
         gw: 1.5
         label: "Tab"
+        down: !!root.pressed[15]
     }
     SpecialKey {
         unit: root.unit
@@ -85,6 +91,7 @@ Item {
         gy: 2
         gw: 1.75
         label: "Caps"
+        down: !!root.pressed[58]
     }
     SpecialKey {
         unit: root.unit
@@ -92,6 +99,7 @@ Item {
         gy: 2
         gw: 2.25
         label: "Enter"
+        down: !!root.pressed[28]
     }
     SpecialKey {
         unit: root.unit
@@ -100,6 +108,7 @@ Item {
         gw: 2.25
         label: "Shift"
         active: root.engine.nextShift
+        down: !!root.pressed[42]
     }
     SpecialKey {
         unit: root.unit
@@ -108,6 +117,7 @@ Item {
         gw: 2.75
         label: "Shift"
         active: root.engine.nextShift
+        down: !!root.pressed[54]
     }
     SpecialKey {
         unit: root.unit
@@ -115,6 +125,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "Ctrl"
+        down: !!root.pressed[29]
     }
     SpecialKey {
         unit: root.unit
@@ -122,6 +133,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "Super"
+        down: !!root.pressed[125]
     }
     SpecialKey {
         unit: root.unit
@@ -129,6 +141,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "Alt"
+        down: !!root.pressed[56]
     }
     SpecialKey {
         unit: root.unit
@@ -137,6 +150,7 @@ Item {
         gw: 6.25
         label: "Space"
         active: root.engine.nextKey === 57
+        down: !!root.pressed[57]
     }
     SpecialKey {
         unit: root.unit
@@ -144,6 +158,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "AltGr"
+        down: !!root.pressed[100]
     }
     SpecialKey {
         unit: root.unit
@@ -151,6 +166,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "Super"
+        down: !!root.pressed[126]
     }
     SpecialKey {
         unit: root.unit
@@ -158,6 +174,7 @@ Item {
         gy: 4
         gw: 1.25
         label: "Menu"
+        down: !!root.pressed[127]
     }
     SpecialKey {
         unit: root.unit
@@ -165,5 +182,6 @@ Item {
         gy: 4
         gw: 1.25
         label: "Ctrl"
+        down: !!root.pressed[97]
     }
 }

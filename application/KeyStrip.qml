@@ -29,7 +29,7 @@ Flow {
             spacing: 6
             Text {
                 text: grp.modelData.name.toUpperCase()
-                color: grp.hasFocus ? Theme.currentText : Theme.statusText
+                color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
                 font.family: Theme.uiFamily
                 font.pixelSize: 10 * Theme.uiScale
                 font.letterSpacing: 1.4
@@ -47,9 +47,9 @@ Flow {
                         height: 28
                         radius: 5
                         opacity: modelData.locked ? 0.45 : 1
-                        color: modelData.locked ? Theme.modCap : Qt.tint(Theme.cap, Qt.rgba(Theme.nextCap.r, Theme.nextCap.g, Theme.nextCap.b, strength))
+                        color: modelData.locked ? Theme.surfaceContainerLow : Qt.tint(Theme.surfaceContainer, Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, strength))
                         border.width: modelData.focus ? 2 : 1
-                        border.color: modelData.focus ? Theme.nextCapBorder : modelData.passed ? Theme.nextCap : modelData.locked ? Theme.modCapBorder : Theme.capBorder
+                        border.color: modelData.focus ? Theme.primary : modelData.passed ? Theme.primary : modelData.locked ? Theme.outlineVariant : Theme.outlineVariant
                         Behavior on color {
                             ColorAnimation {
                                 duration: 200
@@ -58,7 +58,7 @@ Flow {
                         Text {
                             anchors.centerIn: parent
                             text: chip.modelData.label
-                            color: chip.modelData.locked ? Theme.modCapText : chip.strength > 0.6 ? Theme.nextCapText : Theme.capText
+                            color: chip.modelData.locked ? Theme.outline : chip.strength > 0.6 ? Theme.onPrimaryColor : Theme.onSurfaceColor
                             font.pixelSize: 15
                             font.family: Theme.fontFamily
                             font.underline: chip.modelData.passed
