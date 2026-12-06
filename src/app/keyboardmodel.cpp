@@ -1,10 +1,16 @@
 #include "app/keyboardmodel.hpp"
-
+using namespace Qt::StringLiterals;
 namespace {
 
 QString label(char32_t c) {
   if (c == 0)
     return QString();
+  if (c == 0x200D)
+    return u"ZWJ"_s;
+  if (c == 0x200C)
+    return u"ZWNJ"_s;
+  if (c == 0x200B)
+    return u"ZWSP"_s;
   const QString s = QString::fromUcs4(&c, 1);
   switch (QChar::category(c)) {
   case QChar::Mark_NonSpacing:

@@ -26,10 +26,12 @@ Item {
             required property int hits
             required property int misses
             readonly property bool isNext: evdev === root.engine.nextKey
+            readonly property bool wordBase: base.length > 1 && base.charCodeAt(0) < 0x900
+            readonly property bool wordShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
 
             x: (root.rowOffset[row] + col) * root.unit
             y: row * root.unit
-            width: root.unit - 4
+            width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
             color: isNext ? Theme.nextCap : Theme.cap
@@ -42,7 +44,7 @@ Item {
                 anchors.margins: 5
                 text: cap.shifted
                 color: root.engine.nextShift && cap.isNext ? Theme.nextCapText : Theme.capShiftText
-                font.pixelSize: Math.round(root.unit * 0.3)
+                font.pixelSize: Math.round(root.unit * (cap.wordShifted ? 0.16 : 0.3))
                 font.family: Theme.fontFamily
             }
             Text {
@@ -51,7 +53,7 @@ Item {
                 anchors.margins: 5
                 text: cap.base
                 color: cap.isNext && !root.engine.nextShift ? Theme.nextCapText : Theme.capText
-                font.pixelSize: Math.round(root.unit * 0.42)
+                font.pixelSize: Math.round(root.unit * (cap.wordShifted ? 0.2 : 0.3))
                 font.family: Theme.fontFamily
             }
         }
@@ -73,12 +75,6 @@ Item {
     }
     SpecialKey {
         unit: root.unit
-        gx: 13.5
-        gy: 1
-        gw: 1.5
-    }
-    SpecialKey {
-        unit: root.unit
         gx: 0
         gy: 2
         gw: 1.75
@@ -86,24 +82,18 @@ Item {
     }
     SpecialKey {
         unit: root.unit
-        gx: 13.75
+        gx: 12.75
         gy: 2
-        gw: 1.25
+        gw: 2.25
         label: "Enter"
     }
     SpecialKey {
         unit: root.unit
         gx: 0
         gy: 3
-        gw: 1.25
+        gw: 2.25
         label: "Shift"
         active: root.engine.nextShift
-    }
-    SpecialKey {
-        unit: root.unit
-        gx: 1.25
-        gy: 3
-        gw: 1
     }
     SpecialKey {
         unit: root.unit

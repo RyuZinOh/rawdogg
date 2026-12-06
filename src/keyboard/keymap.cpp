@@ -33,7 +33,7 @@ QList<QList<QByteArray>> physicalRows() {
     rows.append(row);
   }
   rows[0].prepend(QByteArray("TLDE"));
-  rows[2].append(QByteArray("BKSL"));
+  rows[1].append(QByteArray("BKSL"));
   return rows;
 }
 
