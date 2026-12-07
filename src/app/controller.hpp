@@ -29,6 +29,7 @@ class TypingController : public QObject {
   Q_PROPERTY(QStringList clusters READ clusters NOTIFY progressChanged)
   Q_PROPERTY(int clusterIndex READ clusterIndex NOTIFY progressChanged)
   Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
+  Q_PROPERTY(QStringList clusterTyped READ clusterTyped NOTIFY progressChanged)
   Q_PROPERTY(bool missed READ missed NOTIFY progressChanged)
 
   Q_PROPERTY(bool training READ training NOTIFY progressChanged)
@@ -71,6 +72,7 @@ public:
   QStringList clusters() const { return m_clusters; }
   QVariantList strip() const;
   int clusterIndex() const;
+  QStringList clusterTyped() const;
   QList<int> clusterStates() const;
   bool missed() const { return m_missed; }
 
@@ -110,6 +112,7 @@ public:
   Q_INVOKABLE void keyPressed(int nativeScanCode, bool shift);
   Q_INVOKABLE void restart();
   Q_INVOKABLE void resetProgress();
+  Q_INVOKABLE void eraseWord();
 
 Q_SIGNALS:
   void lessonFinished();

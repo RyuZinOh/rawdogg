@@ -50,6 +50,12 @@ TypingController::TypingController(QObject *parent)
     m_layoutList.append(m);
   }
 }
+void TypingController::eraseWord() {
+  if (m_session.eraseWord() == Session::Result::Ignored)
+    return;
+  m_missed = false;
+  Q_EMIT progressChanged();
+}
 
 void TypingController::rebuildClusters() {
   m_clusters.clear();
@@ -89,6 +95,38 @@ QList<int> TypingController::clusterStates() const {
   }
   return out;
 }
+QStringList TypingController::clusterTyped() const {
+  const size_t pos = m_session.pos();
+  const QList<uint> typed = m_session.typed().toUcs4();
+  QStringList out;
+  size_t cp = 0;
+  for (const int n : m_clusterCps) {
+    const size_t end = cp + static_cast<size_t>(n);
+    bool wrong = false;
+    for (size_t i = cp; i < end && i < pos; ++i)
+      if (m_session.wrongAt(i))
+        wrong = true;
+    QString s;
+    if (wrong) {
+      for (size_t i = cp;
+           i < end && i < pos && i < static_cast<size_t>(typed.size()); ++i) {
+        const char32_t ch =
+            static_cast<char32_t>(typed[static_cast<qsizetype>(i)]);
+        if (ch == U' ')
+          s += QChar(char16_t(0x2423));
+        else {
+          if (s.isEmpty() && QChar::isMark(ch))
+            s += QChar(char16_t(0x25CC));
+          s += QString::fromUcs4(&ch, 1);
+        }
+      }
+    }
+    out << s;
+    cp = end;
+  }
+  return out;
+}
+
 void TypingController::refreshHistory() {
   m_wpmHistory = m_store.recentWpm(m_layout, 20, 0);
   std::reverse(m_wpmHistory.begin(), m_wpmHistory.end());

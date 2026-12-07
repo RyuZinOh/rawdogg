@@ -17,6 +17,7 @@ public:
   void setTarget(const QString &text);
   void restart();
   Result press(int evdev, bool shift);
+  Result eraseWord();
 
   const QString &target() const { return m_targetText; }
   QString typed() const { return QString::fromStdU32String(m_typed); }

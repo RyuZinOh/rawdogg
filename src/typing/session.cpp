@@ -103,6 +103,24 @@ Session::Result Session::press(int evdev, bool shift) {
   updateNext();
   return hit ? Result::Hit : Result::Miss;
 }
+
+Session::Result Session::eraseWord() {
+  if (finished() || !typable() || m_pos == 0)
+    return Result::Ignored;
+  if (m_target[m_pos - 1] == U' ') {
+    --m_pos;
+    m_typed.pop_back();
+    m_wrong[m_pos] = false;
+  }
+  while (m_pos > 0 && m_target[m_pos - 1] != U' ') {
+    --m_pos;
+    m_typed.pop_back();
+    m_wrong[m_pos] = false;
+  }
+  m_lastHitMs = -1;
+  updateNext();
+  return Result::Back;
+}
 void Session::updateNext() {
   m_nextKey = -1;
   m_nextShift = false;

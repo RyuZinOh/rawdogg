@@ -45,6 +45,10 @@ Window {
                 ctl.restart();
                 return;
             }
+            if (e.key === Qt.Key_Backspace && (e.modifiers & Qt.ControlModifier)) {
+                ctl.eraseWord();
+                return;
+            }
             if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                 return;
             ctl.keyPressed(e.nativeScanCode, (e.modifiers & Qt.ShiftModifier) !== 0);

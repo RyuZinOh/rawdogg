@@ -9,6 +9,7 @@ Item {
 
     property real fontSize: 40
 
+    readonly property var typedAs: engine.clusterTyped
     readonly property real footerHeight: 30
     readonly property int idx: engine.clusterIndex
     readonly property int count: engine.clusters.length
@@ -98,11 +99,12 @@ Item {
 
                             readonly property int gi: modelData.gi
                             readonly property int st: root.marks[gi] || 0
+                            readonly property string shownAs: root.typedAs[gi] || ""
                             readonly property bool inWord: root.idx >= modelData.w0 && root.idx <= modelData.w1
                             readonly property bool isCurrent: gi === root.idx
 
-                            text: modelData.text
-                            width: tm.advanceWidth > 0 ? tm.advanceWidth : Math.round(root.fontSize * 0.28)
+                            text: st === 2 && shownAs !== "" ? shownAs : modelData.text
+                            width: Math.max(tmOrig.advanceWidth, tm.advanceWidth) > 0 ? Math.max(tmOrig.advanceWidth, tm.advanceWidth) : Math.round(root.fontSize * 0.28)
                             height: Math.round(root.fontSize * 1.3)
                             font.pixelSize: root.fontSize
                             font.family: Theme.fontFamily
@@ -112,6 +114,12 @@ Item {
                                 id: tm
                                 font: cl.font
                                 text: cl.text
+                            }
+
+                            TextMetrics {
+                                id: tmOrig
+                                font: cl.font
+                                text: cl.modelData.text
                             }
 
                             Behavior on color {
