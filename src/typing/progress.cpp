@@ -119,6 +119,8 @@ QList<Progress::UnitView> Progress::units(const Session &s) const {
         v.wpm = st.samples > 0 && st.meanMs > 0 ? 12000.0 / st.meanMs : 0.0;
         v.passed = unitPassed(s, ch);
       }
+      if (m_complete || i < m_cur)
+        v.passed = true;
       out.append(v);
     }
   }
