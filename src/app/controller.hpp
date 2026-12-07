@@ -52,10 +52,12 @@ class TypingController : public QObject {
   Q_PROPERTY(QVariantList layouts READ layouts CONSTANT)
   Q_PROPERTY(QString layoutId READ layoutId NOTIFY layoutChanged)
   Q_PROPERTY(QString layoutLabel READ layoutLabel NOTIFY layoutChanged)
+  Q_PROPERTY(QList<double> wpmHistory READ wpmHistory NOTIFY historyChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
 
+  QList<double> wpmHistory() const { return m_wpmHistory; }
   QString target() const { return m_session.target(); }
   QString typed() const { return m_session.typed(); }
   int nextKey() const { return m_session.nextKey(); }
@@ -149,4 +151,5 @@ private:
   QList<KeyCap> m_keys;
   QString m_layoutCode;
   QString m_layoutTitle;
+  QList<double> m_wpmHistory;
 };

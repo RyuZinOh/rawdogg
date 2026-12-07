@@ -90,6 +90,8 @@ QList<int> TypingController::clusterStates() const {
   return out;
 }
 void TypingController::refreshHistory() {
+  m_wpmHistory = m_store.recentWpm(m_layout, 20, 0);
+  std::reverse(m_wpmHistory.begin(), m_wpmHistory.end());
   m_avgWpm = mean(m_store.recentWpm(m_layout, 10, 0));
   const QList<double> prevWpm = m_store.recentWpm(m_layout, 10, 10);
   m_wpmDelta = prevWpm.isEmpty() ? 0.0 : m_avgWpm - mean(prevWpm);

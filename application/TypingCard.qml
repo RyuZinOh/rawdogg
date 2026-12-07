@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import rawdogg
 
@@ -7,37 +8,150 @@ Item {
     required property TypingController engine
     property real fontSize: 40
     readonly property real footerHeight: 84
+    readonly property int idx: engine.clusterIndex
+    readonly property int count: engine.clusters.length
+    readonly property var marks: engine.clusterStates
+
+    property var words: []
+    property Item currentItem: null
+    property bool caretReady: false
 
     implicitHeight: fontSize * 3.2 + footerHeight
 
-    function esc(s) {
-        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
-    function render(clusters, idx, states) {
-        let out = "";
-        for (let i = 0; i < clusters.length; ++i) {
-            const c = states[i] === 2 ? Theme.error : states[i] === 1 ? Theme.onSurfaceColor : Theme.outline;
-            let t = "<font color='" + c + "'>" + esc(clusters[i]) + "</font>";
-            if (i === idx)
-                t = "<u>" + t + "</u>";
-            out += t;
+    function rebuild() {
+        const c = engine.clusters;
+        const out = [];
+        let cur = [];
+        let start = 0;
+        for (let i = 0; i < c.length; ++i) {
+            cur.push({
+                text: c[i],
+                gi: i,
+                w0: start,
+                w1: 0
+            });
+            if (c[i] === " " || i === c.length - 1) {
+                for (const it of cur)
+                    it.w1 = i;
+                out.push({
+                    first: start,
+                    items: cur
+                });
+                cur = [];
+                start = i + 1;
+            }
         }
-        return out;
+        words = out;
     }
 
-    Text {
-        id: typing
+    function placeCaret() {
+        if (!currentItem)
+            return;
+        const p = currentItem.mapToItem(stage, 0, 0);
+        caret.x = p.x - 1;
+        caret.y = p.y + (currentItem.height - caret.height) / 2;
+        if (!caretReady)
+            Qt.callLater(() => root.caretReady = true);
+    }
+
+    onCurrentItemChanged: placeCaret()
+    Component.onCompleted: rebuild()
+
+    Connections {
+        target: root.engine
+
+        function onTargetChanged() {
+            root.rebuild();
+        }
+    }
+
+    Item {
+        id: stage
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        wrapMode: Text.WordWrap
-        lineHeight: 0.85
-        lineHeightMode: Text.ProportionalHeight
-        textFormat: Text.StyledText
-        text: root.render(root.engine.clusters, root.engine.clusterIndex, root.engine.clusterStates)
-        font.pixelSize: root.fontSize
-        font.family: Theme.fontFamily
+        height: typingFlow.height
+
+        Flow {
+            id: typingFlow
+            width: parent.width
+            spacing: 0
+            onPositioningComplete: root.placeCaret()
+
+            Repeater {
+                model: root.words
+
+                delegate: Row {
+                    id: wordRow
+
+                    required property var modelData
+
+                    Repeater {
+                        model: wordRow.modelData.items
+
+                        delegate: Text {
+                            id: cl
+
+                            required property var modelData
+                            readonly property int gi: modelData.gi
+                            readonly property int st: root.marks[gi] || 0
+                            readonly property bool inWord: root.idx >= modelData.w0 && root.idx <= modelData.w1
+                            readonly property bool isCurrent: gi === root.idx
+
+                            text: modelData.text
+                            width: tm.advanceWidth > 0 ? tm.advanceWidth : Math.round(root.fontSize * 0.28)
+                            height: Math.round(root.fontSize * 1.3)
+                            font.pixelSize: root.fontSize
+                            font.family: Theme.fontFamily
+                            color: st === 2 ? Theme.error : st === 1 ? Theme.primary : inWord ? Theme.onSurfaceVariantColor : Theme.outline
+
+                            TextMetrics {
+                                id: tm
+                                font: cl.font
+                                text: cl.text
+                            }
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.durFast
+                                }
+                            }
+
+                            onIsCurrentChanged: if (isCurrent)
+                                root.currentItem = cl
+                            Component.onCompleted: if (isCurrent)
+                                root.currentItem = cl
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            id: caret
+            z: 1
+            width: 3
+            radius: width / 2
+            height: Math.round(root.fontSize * 1.0)
+            color: Theme.primary
+            visible: root.currentItem !== null && root.idx < root.count
+
+            Behavior on x {
+                enabled: root.caretReady
+                Spring {
+                    spring: 5
+                    damping: 0.5
+                }
+            }
+
+            Behavior on y {
+                enabled: root.caretReady
+                Spring {
+                    spring: 5
+                    damping: 0.5
+                }
+            }
+        }
     }
 
     Column {

@@ -30,16 +30,19 @@ Item {
             readonly property bool isNext: evdev === root.engine.nextKey
             readonly property bool isDown: !!root.pressed[evdev]
             readonly property bool bad: root.engine.missed
+            readonly property bool homeMark: evdev === 33 || evdev === 36
             readonly property real missRate: hits + misses >= 5 ? misses / (hits + misses) : 0
             readonly property bool wordBase: base.length > 1 && base.charCodeAt(0) < 0x900
             readonly property bool wordShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
             readonly property color onFill: bad ? Theme.onErrorContainerColor : Theme.onPrimaryColor
+            property real pressScale: isDown ? 0.94 : 1
 
             x: (root.rowOffset[row] + col) * root.unit
             y: row * root.unit
             width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
+            scale: pressScale
             color: isDown ? (bad ? Theme.errorContainer : Theme.primary) : Qt.tint(Theme.level2, Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, Math.min(0.9, missRate * 1.5)))
             border.width: isNext || isDown ? 2 : 1
             border.color: isNext || isDown ? (bad ? Theme.error : Theme.primary) : Theme.outlineVariant
@@ -48,6 +51,22 @@ Item {
                 ColorAnimation {
                     duration: Theme.durFast
                 }
+            }
+
+            Behavior on pressScale {
+                Spring {}
+            }
+
+            Rectangle {
+                visible: cap.homeMark
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 3
+                width: Math.round(root.unit * 0.25)
+                height: 2
+                radius: 1
+                color: cap.isDown ? cap.onFill : Theme.onSurfaceVariantColor
+                opacity: 0.6
             }
 
             Text {

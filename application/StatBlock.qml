@@ -9,6 +9,7 @@ Column {
     property string sub: ""
     property bool big: false
     property color tint: Theme.onSurfaceColor
+    property color subTint: tint
 
     spacing: 0
 
@@ -35,7 +36,7 @@ Column {
             visible: root.sub !== ""
             anchors.baseline: main.baseline
             text: root.sub
-            color: root.tint
+            color: root.subTint
             opacity: 0.75
         }
     }

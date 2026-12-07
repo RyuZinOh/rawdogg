@@ -7,7 +7,7 @@ Window {
     id: win
 
     width: 1100
-    height: 860
+    height: 900
     minimumWidth: 800
     minimumHeight: 700
     visible: true
@@ -19,7 +19,7 @@ Window {
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 12)))
     readonly property real keyScale: 1
     readonly property real barHeight: 60
-    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 640 - barHeight) / 5)) * keyScale)
+    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 690 - barHeight) / 5)) * keyScale)
 
     TypingController {
         id: ctl

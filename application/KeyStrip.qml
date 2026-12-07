@@ -21,7 +21,7 @@ Flow {
         return out.filter(g => g.items.some(u => !u.locked));
     }
 
-    spacing: Theme.sp6
+    spacing: Theme.sp8
 
     Repeater {
         model: root.groups
@@ -38,10 +38,13 @@ Flow {
                 role: "overline"
                 text: grp.modelData.name.toUpperCase()
                 color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
+                font.pixelSize: Theme.ui(11)
             }
 
             Row {
+                id: chips
                 spacing: Theme.sp1
+                height: 36
 
                 Repeater {
                     model: grp.modelData.items
@@ -54,14 +57,22 @@ Flow {
                         readonly property real strength: modelData.tries === 0 ? 0 : 0.12 + 0.88 * ratio
                         readonly property bool passed: modelData.passed
                         readonly property bool locked: modelData.locked
+                        readonly property bool focused: modelData.focus
 
-                        width: 28
-                        height: 28
+                        y: (36 - height) / 2
+                        width: focused ? 36 : 28
+                        height: width
                         radius: Theme.radiusSm
-                        opacity: locked ? 0.45 : 1
-                        color: locked ? Theme.level1 : passed ? Theme.primaryContainer : Qt.tint(Theme.level2, Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, strength))
-                        border.width: modelData.focus ? 2 : 1
-                        border.color: modelData.focus ? Theme.primary : Theme.outlineVariant
+                        color: locked ? "transparent" : passed ? Theme.primaryContainer : Qt.tint(Theme.level2, Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, strength))
+                        border.width: focused ? 2 : 1
+                        border.color: focused ? Theme.primary : locked ? Qt.alpha(Theme.outlineVariant, 0.5) : Theme.outlineVariant
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: Theme.durMed
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Behavior on color {
                             ColorAnimation {
@@ -73,9 +84,9 @@ Flow {
                             anchors.centerIn: parent
                             text: chip.modelData.label
                             color: chip.locked ? Theme.outline : chip.passed ? Theme.onPrimaryContainerColor : chip.strength > 0.6 ? Theme.onPrimaryColor : Theme.onSurfaceColor
-                            font.pixelSize: 15
+                            opacity: chip.locked ? 0.6 : 1
+                            font.pixelSize: Math.round(chip.height * 0.54)
                             font.family: Theme.fontFamily
-                            font.underline: chip.passed
                         }
                     }
                 }
