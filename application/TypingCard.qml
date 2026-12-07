@@ -6,8 +6,10 @@ Item {
     id: root
 
     required property TypingController engine
+
     property real fontSize: 40
-    readonly property real footerHeight: 84
+
+    readonly property real footerHeight: 30
     readonly property int idx: engine.clusterIndex
     readonly property int count: engine.clusters.length
     readonly property var marks: engine.clusterStates
@@ -93,6 +95,7 @@ Item {
                             id: cl
 
                             required property var modelData
+
                             readonly property int gi: modelData.gi
                             readonly property int st: root.marks[gi] || 0
                             readonly property bool inWord: root.idx >= modelData.w0 && root.idx <= modelData.w1
@@ -166,23 +169,6 @@ Item {
             visible: !root.engine.typable
             color: Theme.error
             text: "not typable on this layout: " + root.engine.unreachable
-        }
-
-        Txt {
-            role: "caption"
-            visible: root.engine.training && root.engine.lastResult !== ""
-            color: root.engine.lastPassed ? Theme.onSurfaceColor : Theme.error
-            opacity: 0.8
-            text: root.engine.lastPassed ? root.engine.lastResult : "not passed: " + root.engine.lastResult
-        }
-
-        Txt {
-            role: "caption"
-            visible: root.engine.training
-            color: Theme.onSurfaceVariantColor
-            font.family: Theme.fontFamily
-            lineHeight: 1.3
-            text: root.engine.gateSummary
         }
     }
 }

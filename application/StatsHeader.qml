@@ -1,13 +1,18 @@
 import QtQuick
 import QtQuick.Layouts
 import rawdogg
-
 Item {
     id: root
     required property TypingController engine
     readonly property real frac: Math.min(1, engine.dailyMinutes / Math.max(1, engine.dailyGoal))
     readonly property bool done: frac >= 1
     implicitHeight: col.implicitHeight
+    PassGate {
+        engine: root.engine
+        visible: root.engine.training
+        anchors.top: parent.top
+        anchors.right: parent.right
+    }
     Column {
         id: col
         width: parent.width

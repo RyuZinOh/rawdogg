@@ -112,4 +112,16 @@ Window {
         anchors.bottom: parent.bottom
         height: win.barHeight
     }
+    Toast {
+        id: toast
+        engine: ctl
+    }
+
+    Connections {
+        target: ctl
+
+        function onLessonFinished() {
+            toast.show();
+        }
+    }
 }

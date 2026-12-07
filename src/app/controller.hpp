@@ -112,6 +112,7 @@ public:
   Q_INVOKABLE void resetProgress();
 
 Q_SIGNALS:
+  void lessonFinished();
   void targetChanged();
   void progressChanged();
   void layoutError(const QString &message);

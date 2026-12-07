@@ -243,6 +243,7 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
     m_store.logLesson(m_layout, phase, m_lastWpm, acc, secs, passed);
     refreshHistory();
     nextLesson();
+    Q_EMIT lessonFinished();
   } else if (m_session.finished()) {
     m_session.restart();
   }

@@ -7,8 +7,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr int kMinAttempts = 20;
-constexpr double kMinAccuracy = 0.95;
+constexpr int kMinAttempts = 15;
+constexpr double kMinAccuracy = 0.90;
 constexpr int kWords = 26;
 constexpr double kRealShare = 0.75;
 constexpr int kMinFocusWords = 2;
