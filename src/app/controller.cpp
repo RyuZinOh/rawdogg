@@ -199,8 +199,11 @@ void TypingController::setTarget(const QString &text) {
 }
 
 void TypingController::restart() {
+  if (m_progress.active())
+    nextLesson();
+  else
+    m_session.restart();
   m_missed = false;
-  m_session.restart();
   Q_EMIT progressChanged();
 }
 

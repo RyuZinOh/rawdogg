@@ -88,11 +88,12 @@ QString Progress::label() const {
     return QString();
   const Entry &e = m_flat[m_cur];
   const Stage &s = m_stages[e.stage];
-  QString out = u"%1  -  phase %2/%3"_s.arg(
-      s.name, QString::number(e.index + 1),
+  const QString name = s.name.left(1).toUpper() + s.name.mid(1);
+  QString out = u"%1 | phase %2/%3"_s.arg(
+      name, QString::number(e.index + 1),
       QString::number(static_cast<int>(s.phases.size())));
   if (m_complete)
-    out += u"  (all phases done)"_s;
+    out += u" | all phases done"_s;
   return out;
 }
 
