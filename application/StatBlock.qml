@@ -3,40 +3,40 @@ import rawdogg
 
 Column {
     id: root
+
     property string label
     property string value
     property string sub: ""
+    property bool big: false
     property color tint: Theme.onSurfaceColor
 
     spacing: 0
 
-    Text {
+    Txt {
+        role: "overline"
         text: root.label.toUpperCase()
         color: Theme.onSurfaceVariantColor
         opacity: 0.7
-        font.family: Theme.uiFamily
-        font.pixelSize: Theme.ui(10)
-        font.letterSpacing: 1.6
     }
 
     Row {
-        spacing: 6
-        Text {
+        spacing: Theme.sp1
+
+        Txt {
             id: main
+            role: root.big ? "headline" : "title"
             text: root.value
             color: root.tint
-            font.family: Theme.uiFamily
-            font.pixelSize: Theme.ui(22)
-            font.weight: Font.Medium
+            font.pixelSize: root.big ? Theme.ui(34) : Theme.ui(16)
         }
-        Text {
+
+        Txt {
+            role: "caption"
             visible: root.sub !== ""
             anchors.baseline: main.baseline
             text: root.sub
             color: root.tint
             opacity: 0.75
-            font.family: Theme.uiFamily
-            font.pixelSize: Theme.ui(12)
         }
     }
 }

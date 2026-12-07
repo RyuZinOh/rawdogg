@@ -4,17 +4,21 @@ import rawdogg
 
 Item {
     id: root
+
     required property TypingController engine
     property real unit: 40
     property var pressed: ({})
     readonly property var rowOffset: [0, 1.5, 1.75, 2.25]
+
     implicitWidth: 15 * unit
     implicitHeight: 5 * unit
 
     Repeater {
         model: root.engine.keys
+
         delegate: Rectangle {
             id: cap
+
             required property string name
             required property int row
             required property int col
@@ -30,18 +34,19 @@ Item {
             readonly property bool wordBase: base.length > 1 && base.charCodeAt(0) < 0x900
             readonly property bool wordShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
             readonly property color onFill: bad ? Theme.onErrorContainerColor : Theme.onPrimaryColor
+
             x: (root.rowOffset[row] + col) * root.unit
             y: row * root.unit
             width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
             height: root.unit - 4
             radius: Theme.keyRadius
-            color: isDown ? (bad ? Theme.errorContainer : Theme.primary) : Qt.tint(Theme.surfaceContainer, Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, Math.min(0.6, missRate * 1.5)))
+            color: isDown ? (bad ? Theme.errorContainer : Theme.primary) : Qt.tint(Theme.level2, Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, Math.min(0.9, missRate * 1.5)))
             border.width: isNext || isDown ? 2 : 1
             border.color: isNext || isDown ? (bad ? Theme.error : Theme.primary) : Theme.outlineVariant
 
             Behavior on color {
                 ColorAnimation {
-                    duration: 90
+                    duration: Theme.durFast
                 }
             }
 
@@ -77,6 +82,7 @@ Item {
         label: "Backspace"
         down: !!root.pressed[14]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 0
@@ -85,6 +91,7 @@ Item {
         label: "Tab"
         down: !!root.pressed[15]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 0
@@ -93,6 +100,7 @@ Item {
         label: "Caps"
         down: !!root.pressed[58]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 12.75
@@ -101,6 +109,7 @@ Item {
         label: "Enter"
         down: !!root.pressed[28]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 0
@@ -110,6 +119,7 @@ Item {
         active: root.engine.nextShift
         down: !!root.pressed[42]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 12.25
@@ -119,6 +129,7 @@ Item {
         active: root.engine.nextShift
         down: !!root.pressed[54]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 0
@@ -127,6 +138,7 @@ Item {
         label: "Ctrl"
         down: !!root.pressed[29]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 1.25
@@ -135,6 +147,7 @@ Item {
         label: "Super"
         down: !!root.pressed[125]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 2.5
@@ -143,6 +156,7 @@ Item {
         label: "Alt"
         down: !!root.pressed[56]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 3.75
@@ -152,6 +166,7 @@ Item {
         active: root.engine.nextKey === 57
         down: !!root.pressed[57]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 10
@@ -160,6 +175,7 @@ Item {
         label: "AltGr"
         down: !!root.pressed[100]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 11.25
@@ -168,6 +184,7 @@ Item {
         label: "Super"
         down: !!root.pressed[126]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 12.5
@@ -176,6 +193,7 @@ Item {
         label: "Menu"
         down: !!root.pressed[127]
     }
+
     SpecialKey {
         unit: root.unit
         gx: 13.75

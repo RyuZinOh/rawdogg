@@ -7,13 +7,10 @@ Item {
     id: root
 
     required property TypingController engine
-
     property real radius: 15
-    property color colour: Theme.surfaceContainer
-
+    property color colour: Theme.level2
     readonly property real length: width
     readonly property real thickness: height
-
     readonly property real notchPadding: 4
     readonly property real notchRadius: 18
     readonly property real notchRadiusBottom: 30
@@ -21,17 +18,14 @@ Item {
     readonly property real popupGap: 10
     readonly property real edgeInset: notchPadding + 6
     readonly property real itemGap: 10
-
     readonly property real topLine: radius
     readonly property real cc: thickness / 2 + radius / 2
     readonly property real fullFloorY: Math.min(thickness / 2 + radius / 2 + buttonSize / 2 + notchPadding, thickness)
     readonly property real fullDepth: Math.max(0, fullFloorY - topLine)
-
     property Item target: goalButton
     property bool notchOpen: false
     property real notchProgress: notchOpen ? 1 : 0
     readonly property real depth: fullDepth * notchProgress
-
     property bool lagAnimated: true
     property real lagL: 0
     property real lagR: 0
@@ -39,7 +33,6 @@ Item {
     readonly property real spanR: target.x + target.width + notchPadding
     readonly property real cutL: spanL + lagL
     readonly property real cutR: spanR + lagR
-
     readonly property Item hoveredItem: {
         if (goalButton.visible && goalButton.hovered)
             return goalButton;
@@ -49,7 +42,6 @@ Item {
             return target;
         return null;
     }
-
     readonly property string outlinePath: buildPath()
 
     function buildPath() {
@@ -64,10 +56,8 @@ Item {
         const mergedL = open && R > 0 && l < R;
         const mergedR = open && R > 0 && r > W - R;
         const rt = Math.min(notchRadius, depth / 2);
-
         const head = mergedL ? `M 0 ${H} L 0 0` : `M 0 ${H} L 0 0 Q 0 ${R} ${R} ${R}`;
         const tail = mergedR ? ` L ${W} ${H} Z` : ` L ${W - R} ${R} Q ${W} ${R} ${W} 0 L ${W} ${H} Z`;
-
         let body = "";
         if (open) {
             if (mergedL) {
@@ -92,7 +82,6 @@ Item {
                 body += ` L ${l - rtL} ${T} Q ${l} ${T} ${l} ${T + rtL}`;
                 body += ` L ${l} ${f - rbL} Q ${l} ${f} ${l + rbL} ${f}`;
             }
-
             if (mergedR) {
                 const xe = Math.min(W, r);
                 const t = Math.sqrt((W - xe) / R);
@@ -155,29 +144,20 @@ Item {
         Qt.callLater(scrollToCurrent)
 
     Behavior on notchProgress {
-        SpringAnimation {
+        Spring {
             spring: 4
             damping: 0.25
-            epsilon: 0.25
         }
     }
 
     Behavior on lagL {
         enabled: root.lagAnimated
-        SpringAnimation {
-            spring: 3
-            damping: 0.4
-            epsilon: 0.25
-        }
+        Spring {}
     }
 
     Behavior on lagR {
         enabled: root.lagAnimated
-        SpringAnimation {
-            spring: 3
-            damping: 0.4
-            epsilon: 0.25
-        }
+        Spring {}
     }
 
     Timer {
@@ -188,6 +168,7 @@ Item {
 
     component BarButton: Rectangle {
         id: bb
+
         property string caption
         readonly property bool hovered: bbHover.hovered
         property bool lit: false
@@ -200,20 +181,18 @@ Item {
             id: bbHover
         }
 
-        Text {
+        Txt {
             id: txt
+            role: "label"
             anchors.centerIn: parent
             width: Math.min(implicitWidth, bb.width - 36)
             elide: Text.ElideRight
             text: bb.caption
-            font.family: Theme.uiFamily
-            font.pixelSize: Theme.ui(14)
-            font.bold: true
             color: bb.lit ? Theme.primary : Theme.onSurfaceVariantColor
 
             Behavior on color {
                 ColorAnimation {
-                    duration: 150
+                    duration: Theme.durMed
                 }
             }
         }
@@ -221,25 +200,25 @@ Item {
 
     component RoundButton: Rectangle {
         id: rb
+
         property string glyph
         signal clicked
 
         width: 34
         height: 34
-        radius: 17
-        color: area.pressed ? Theme.primary : (area.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerHighest)
+        radius: height / 2
+        color: area.pressed ? Theme.primary : Qt.tint(Theme.level4, Qt.rgba(Theme.onSurfaceColor.r, Theme.onSurfaceColor.g, Theme.onSurfaceColor.b, area.containsMouse ? Theme.stateHover : 0))
 
         Behavior on color {
             ColorAnimation {
-                duration: 100
+                duration: Theme.durFast
             }
         }
 
-        Text {
+        Txt {
+            role: "title"
             anchors.centerIn: parent
             text: rb.glyph
-            font.family: Theme.uiFamily
-            font.pixelSize: Theme.ui(16)
             color: area.pressed ? Theme.onPrimaryColor : Theme.onSurfaceColor
         }
 
@@ -278,6 +257,7 @@ Item {
 
     component Stepper: Item {
         id: st
+
         property string title
         property string hint
         property real value
@@ -294,18 +274,14 @@ Item {
             anchors.topMargin: 2
             spacing: 3
 
-            Text {
+            Txt {
+                role: "label"
                 text: st.title
-                font.family: Theme.uiFamily
-                font.pixelSize: Theme.ui(14)
-                font.weight: Font.Medium
-                color: Theme.onSurfaceColor
             }
 
-            Text {
+            Txt {
+                role: "caption"
                 text: st.hint
-                font.family: Theme.uiFamily
-                font.pixelSize: Theme.ui(11)
                 color: Theme.onSurfaceVariantColor
                 opacity: 0.75
             }
@@ -326,22 +302,18 @@ Item {
                 height: 34
                 spacing: 0
 
-                Text {
+                Txt {
+                    role: "title"
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: Math.round(st.value)
-                    font.family: Theme.uiFamily
-                    font.pixelSize: Theme.ui(16)
-                    font.bold: true
-                    color: Theme.onSurfaceColor
                 }
 
-                Text {
+                Txt {
+                    role: "micro"
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: st.unit
-                    font.family: Theme.uiFamily
-                    font.pixelSize: Theme.ui(9)
                     color: Theme.onSurfaceVariantColor
                 }
             }
@@ -359,19 +331,19 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 4
             height: 6
-            radius: 3
-            color: Theme.surfaceContainerHighest
+            radius: height / 2
+            color: Theme.level4
 
             Rectangle {
                 width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, st.progress)))
                 height: parent.height
-                radius: 3
+                radius: height / 2
                 color: Theme.primary
                 visible: st.progress > 0
 
                 Behavior on width {
                     NumberAnimation {
-                        duration: 250
+                        duration: Theme.durSlow
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -416,10 +388,11 @@ Item {
 
     Rectangle {
         id: host
+
         readonly property bool hovered: hostHover.hovered
         readonly property bool shown: root.notchOpen
         readonly property Item content: root.target === goalButton ? goalContent : layoutsContent
-        readonly property real pad: 8
+        readonly property real pad: Theme.sp2
         readonly property real wantW: content.implicitWidth + pad * 2
         readonly property real wantH: content.implicitHeight + pad * 2
         readonly property bool present: shown || enter > 0.01
@@ -433,8 +406,8 @@ Item {
         height: present ? Math.max(0, h) : 0
         x: Math.round(Math.max(8, Math.min(cm - width / 2, root.length - width - 8)))
         y: Math.round(root.radius - root.popupGap - height + (1 - enter) * 8)
-        radius: 20
-        color: root.colour
+        radius: Theme.radiusLg
+        color: Theme.level3
         border.width: 1
         border.color: Theme.outlineVariant
         clip: true
@@ -450,27 +423,19 @@ Item {
 
         Behavior on enter {
             NumberAnimation {
-                duration: 170
+                duration: Theme.durMed
                 easing.type: Easing.OutCubic
             }
         }
 
         Behavior on w {
             enabled: host.settled
-            SpringAnimation {
-                spring: 3
-                damping: 0.4
-                epsilon: 0.25
-            }
+            Spring {}
         }
 
         Behavior on h {
             enabled: host.settled
-            SpringAnimation {
-                spring: 3
-                damping: 0.4
-                epsilon: 0.25
-            }
+            Spring {}
         }
 
         HoverHandler {
@@ -479,6 +444,7 @@ Item {
 
         Item {
             id: layoutsContent
+
             readonly property bool on: root.target === layoutButton
 
             implicitWidth: 264
@@ -491,7 +457,7 @@ Item {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: 150
+                    duration: Theme.durMed
                 }
             }
 
@@ -504,36 +470,42 @@ Item {
 
                 delegate: Rectangle {
                     id: row
+
                     required property var modelData
                     readonly property bool current: modelData.key === root.engine.layoutId
 
                     width: ListView.view.width
                     height: 34
-                    radius: 10
-                    color: rowArea.containsMouse ? Theme.surfaceContainerHigh : "transparent"
+                    radius: Theme.radiusMd
+                    color: current ? Theme.primaryContainer : Qt.rgba(Theme.onSurfaceColor.r, Theme.onSurfaceColor.g, Theme.onSurfaceColor.b, rowArea.containsMouse ? Theme.stateHover : 0)
 
-                    Text {
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.durFast
+                        }
+                    }
+
+                    Txt {
+                        role: "caption"
                         anchors.left: parent.left
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: Theme.sp3
                         anchors.right: code.left
-                        anchors.rightMargin: 8
+                        anchors.rightMargin: Theme.sp2
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         text: (row.modelData.variant !== "" ? "    " : "") + row.modelData.title
-                        color: row.current ? Theme.primary : Theme.onSurfaceColor
-                        font.family: Theme.uiFamily
-                        font.pixelSize: Theme.ui(11)
+                        color: row.current ? Theme.onPrimaryContainerColor : Theme.onSurfaceColor
                     }
 
-                    Text {
+                    Txt {
                         id: code
+                        role: "micro"
                         anchors.right: parent.right
-                        anchors.rightMargin: 10
+                        anchors.rightMargin: Theme.sp3
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.key
-                        color: Theme.onSurfaceVariantColor
-                        font.family: Theme.uiFamily
-                        font.pixelSize: Theme.ui(9)
+                        color: row.current ? Theme.onPrimaryContainerColor : Theme.onSurfaceVariantColor
+                        opacity: row.current ? 0.8 : 1
                     }
 
                     MouseArea {
@@ -549,6 +521,7 @@ Item {
 
         Item {
             id: goalContent
+
             readonly property bool on: root.target === goalButton
 
             implicitWidth: 304
@@ -561,16 +534,16 @@ Item {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: 150
+                    duration: Theme.durMed
                 }
             }
 
             Column {
                 id: goalCol
-                x: 8
-                y: 8
-                width: parent.width - 16
-                spacing: 10
+                x: Theme.sp2
+                y: Theme.sp2
+                width: parent.width - Theme.sp4
+                spacing: Theme.sp3
 
                 Stepper {
                     title: "Target speed"

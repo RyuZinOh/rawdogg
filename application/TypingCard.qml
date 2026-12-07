@@ -3,10 +3,12 @@ import rawdogg
 
 Item {
     id: root
+
     required property TypingController engine
     property real fontSize: 40
+    readonly property real footerHeight: 84
 
-    implicitHeight: col.implicitHeight
+    implicitHeight: fontSize * 3.2 + footerHeight
 
     function esc(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -24,39 +26,49 @@ Item {
         return out;
     }
 
-    Column {
-        id: col
+    Text {
+        id: typing
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: 12
+        anchors.top: parent.top
+        wrapMode: Text.WordWrap
+        lineHeight: 0.85
+        lineHeightMode: Text.ProportionalHeight
+        textFormat: Text.StyledText
+        text: root.render(root.engine.clusters, root.engine.clusterIndex, root.engine.clusterStates)
+        font.pixelSize: root.fontSize
+        font.family: Theme.fontFamily
+    }
 
-        Text {
-            id: typing
-            width: parent.width
-            wrapMode: Text.WordWrap
-            lineHeight: 0.85
-            lineHeightMode: Text.ProportionalHeight
-            textFormat: Text.StyledText
-            text: root.render(root.engine.clusters, root.engine.clusterIndex, root.engine.clusterStates)
-            font.pixelSize: root.fontSize
-            font.family: Theme.fontFamily
-        }
+    Column {
+        id: footer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: Theme.sp1
 
-        Text {
-            font.family: Theme.uiFamily
+        Txt {
+            role: "body"
             visible: !root.engine.typable
             color: Theme.error
-            font.pixelSize: Theme.ui(14)
             text: "not typable on this layout: " + root.engine.unreachable
         }
 
-        Text {
-            font.family: Theme.uiFamily
+        Txt {
+            role: "caption"
             visible: root.engine.training && root.engine.lastResult !== ""
             color: root.engine.lastPassed ? Theme.onSurfaceColor : Theme.error
             opacity: 0.8
-            font.pixelSize: Theme.ui(12)
             text: root.engine.lastPassed ? root.engine.lastResult : "not passed: " + root.engine.lastResult
+        }
+
+        Txt {
+            role: "caption"
+            visible: root.engine.training
+            color: Theme.onSurfaceVariantColor
+            font.family: Theme.fontFamily
+            lineHeight: 1.3
+            text: root.engine.gateSummary
         }
     }
 }

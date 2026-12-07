@@ -5,21 +5,21 @@ import rawdogg
 
 Window {
     id: win
+
     width: 1100
-    height: 760
+    height: 860
     minimumWidth: 800
-    minimumHeight: 620
+    minimumHeight: 700
     visible: true
-    color: Theme.background
+    color: Theme.level0
     title: "rawdogg"
 
     property var down: ({})
-
-    readonly property real pad: 32
+    readonly property real pad: Theme.sp8
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 12)))
     readonly property real keyScale: 1
     readonly property real barHeight: 60
-    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 560 - barHeight) / 5)) * keyScale)
+    readonly property int u: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - 2 * pad) / 15, (height - 640 - barHeight) / 5)) * keyScale)
 
     TypingController {
         id: ctl
@@ -33,6 +33,7 @@ Window {
         id: input
         anchors.fill: parent
         focus: true
+
         Keys.onPressed: e => {
             e.accepted = true;
             if (e.isAutoRepeat)
@@ -48,6 +49,7 @@ Window {
                 return;
             ctl.keyPressed(e.nativeScanCode, (e.modifiers & Qt.ShiftModifier) !== 0);
         }
+
         Keys.onReleased: e => {
             e.accepted = true;
             if (e.isAutoRepeat)
@@ -62,9 +64,9 @@ Window {
         anchors.fill: parent
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
-        anchors.topMargin: 24
-        anchors.bottomMargin: 20 + win.barHeight
-        spacing: 20
+        anchors.topMargin: Theme.sp6
+        anchors.bottomMargin: Theme.sp5 + win.barHeight
+        spacing: Theme.sp5
 
         StatsHeader {
             engine: ctl
@@ -77,36 +79,20 @@ Window {
             Layout.fillWidth: true
         }
 
-        DailyGoal {
-            engine: ctl
-            Layout.fillWidth: true
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            Text {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                visible: ctl.training
-                text: ctl.gateSummary
-                color: Theme.onSurfaceVariantColor
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.ui(14)
-                lineHeight: 1.3
-            }
             ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 40
+                spacing: Theme.sp8
 
                 TypingCard {
                     engine: ctl
                     fontSize: win.fontSize
                     Layout.fillWidth: true
-                    Layout.preferredHeight: win.fontSize * 3.2
                 }
 
                 KeyboardView {
