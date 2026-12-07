@@ -117,19 +117,8 @@ Window {
                 }
             }
         }
-
-        ControlsBar {
-            engine: ctl
-            visible: ctl.training
-            Layout.fillWidth: true
-        }
     }
 
-    LayoutPicker {
-        id: picker
-        engine: ctl
-        onClosed: input.forceActiveFocus()
-    }
     BottomBar {
         engine: ctl
         anchors.left: parent.left
