@@ -7,32 +7,39 @@ Item {
     id: root
 
     required property TypingController engine
+
     property real radius: 15
     property color colour: Theme.level2
+
     readonly property real length: width
     readonly property real thickness: height
     readonly property real notchPadding: 4
-    readonly property real notchRadius: 18
-    readonly property real notchRadiusBottom: 30
     readonly property real buttonSize: 40
+    readonly property real pillRadius: buttonSize / 2
+    readonly property real notchRadius: 18
+    readonly property real notchRadiusBottom: pillRadius + notchPadding
     readonly property real popupGap: 10
     readonly property real edgeInset: notchPadding + 6
     readonly property real itemGap: 10
     readonly property real topLine: radius
-    readonly property real cc: thickness / 2 + radius / 2
-    readonly property real fullFloorY: Math.min(thickness / 2 + radius / 2 + buttonSize / 2 + notchPadding, thickness)
+    readonly property real fullFloorY: Math.min(thickness, thickness / 2 + radius / 2 + buttonSize / 2 + notchPadding)
+    readonly property real cc: fullFloorY - notchPadding - buttonSize / 2
     readonly property real fullDepth: Math.max(0, fullFloorY - topLine)
+
     property Item target: goalButton
     property bool notchOpen: false
     property real notchProgress: notchOpen ? 1 : 0
     readonly property real depth: fullDepth * notchProgress
+
     property bool lagAnimated: true
     property real lagL: 0
     property real lagR: 0
+
     readonly property real spanL: target.x - notchPadding
     readonly property real spanR: target.x + target.width + notchPadding
     readonly property real cutL: spanL + lagL
     readonly property real cutR: spanR + lagR
+
     readonly property Item hoveredItem: {
         if (goalButton.visible && goalButton.hovered)
             return goalButton;
@@ -42,6 +49,7 @@ Item {
             return target;
         return null;
     }
+
     readonly property string outlinePath: buildPath()
 
     function buildPath() {
@@ -56,8 +64,10 @@ Item {
         const mergedL = open && R > 0 && l < R;
         const mergedR = open && R > 0 && r > W - R;
         const rt = Math.min(notchRadius, depth / 2);
+
         const head = mergedL ? `M 0 ${H} L 0 0` : `M 0 ${H} L 0 0 Q 0 ${R} ${R} ${R}`;
         const tail = mergedR ? ` L ${W} ${H} Z` : ` L ${W - R} ${R} Q ${W} ${R} ${W} 0 L ${W} ${H} Z`;
+
         let body = "";
         if (open) {
             if (mergedL) {
@@ -82,6 +92,7 @@ Item {
                 body += ` L ${l - rtL} ${T} Q ${l} ${T} ${l} ${T + rtL}`;
                 body += ` L ${l} ${f - rbL} Q ${l} ${f} ${l + rbL} ${f}`;
             }
+
             if (mergedR) {
                 const xe = Math.min(W, r);
                 const t = Math.sqrt((W - xe) / R);
@@ -168,45 +179,58 @@ Item {
 
     component BarButton: Rectangle {
         id: bb
-
-        property string caption
+        default property alias content: row.data
         readonly property bool hovered: bbHover.hovered
         property bool lit: false
-
-        width: Math.min(260, txt.implicitWidth + 36)
-        height: 40
-        radius: height / 2
+        width: row.implicitWidth + 32
+        height: root.buttonSize
+        radius: root.pillRadius
 
         HoverHandler {
             id: bbHover
         }
 
-        Txt {
-            id: txt
-            role: "label"
+        Row {
+            id: row
             anchors.centerIn: parent
-            width: Math.min(implicitWidth, bb.width - 36)
-            elide: Text.ElideRight
-            text: bb.caption
-            color: bb.lit ? Theme.primary : Theme.onSurfaceVariantColor
+            spacing: Theme.sp2
+        }
+    }
 
+    component Unit: Row {
+        id: un
+        property string value
+        property string unit
+        property bool lit: false
+        spacing: 3
+
+        Txt {
+            id: num
+            role: "label"
+            text: un.value
+            color: un.lit ? Theme.primary : Theme.onSurfaceColor
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.durMed
                 }
             }
         }
+
+        Txt {
+            role: "micro"
+            anchors.baseline: num.baseline
+            text: un.unit
+            color: Theme.onSurfaceVariantColor
+        }
     }
 
     component RoundButton: Rectangle {
         id: rb
-
         property string glyph
         signal clicked
-
         width: 34
         height: 34
-        radius: height / 2
+        radius: Theme.radiusSm
         color: area.pressed ? Theme.primary : Qt.tint(Theme.level4, Qt.rgba(Theme.onSurfaceColor.r, Theme.onSurfaceColor.g, Theme.onSurfaceColor.b, area.containsMouse ? Theme.stateHover : 0))
 
         Behavior on color {
@@ -255,98 +279,56 @@ Item {
         }
     }
 
-    component Stepper: Item {
-        id: st
-
+    component Control: Column {
+        id: cn
         property string title
-        property string hint
-        property real value
         property string unit
-        property real progress: -1
+        property real value
         signal step(int dir)
-
         width: parent ? parent.width : 0
-        height: progress >= 0 ? 78 : 56
+        spacing: Theme.sp2
 
-        Column {
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.topMargin: 2
-            spacing: 3
-
-            Txt {
-                role: "label"
-                text: st.title
-            }
-
-            Txt {
-                role: "caption"
-                text: st.hint
-                color: Theme.onSurfaceVariantColor
-                opacity: 0.75
-            }
+        Txt {
+            role: "overline"
+            text: cn.title
+            color: Theme.onSurfaceVariantColor
+            opacity: 0.7
         }
 
-        Row {
-            anchors.right: parent.right
-            anchors.top: parent.top
-            spacing: 6
+        Item {
+            width: cn.width
+            height: 40
 
             RoundButton {
                 glyph: "−"
-                onClicked: st.step(-1)
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: cn.step(-1)
             }
 
-            Column {
-                width: 54
-                height: 34
-                spacing: 0
+            Row {
+                anchors.centerIn: parent
+                spacing: Theme.sp1
 
                 Txt {
-                    role: "title"
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Math.round(st.value)
+                    id: big
+                    role: "headline"
+                    text: Math.round(cn.value)
                 }
 
                 Txt {
-                    role: "micro"
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: st.unit
+                    role: "caption"
+                    anchors.baseline: big.baseline
+                    text: cn.unit
                     color: Theme.onSurfaceVariantColor
                 }
             }
 
             RoundButton {
                 glyph: "+"
-                onClicked: st.step(1)
-            }
-        }
-
-        Rectangle {
-            visible: st.progress >= 0
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
-            height: 6
-            radius: height / 2
-            color: Theme.level4
-
-            Rectangle {
-                width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, st.progress)))
-                height: parent.height
-                radius: height / 2
-                color: Theme.primary
-                visible: st.progress > 0
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Theme.durSlow
-                        easing.type: Easing.OutCubic
-                    }
-                }
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: cn.step(1)
             }
         }
     }
@@ -371,24 +353,79 @@ Item {
         id: goalButton
         color: root.colour
         visible: root.engine.training
-        caption: Math.round(root.engine.targetWpm) + " wpm  |  " + Math.round(root.engine.dailyGoal) + " min"
         lit: root.notchOpen && root.target === goalButton
         x: root.edgeInset
         y: Math.round(root.cc - height / 2)
+
+        Unit {
+            anchors.verticalCenter: parent.verticalCenter
+            value: Math.round(root.engine.targetWpm)
+            unit: "wpm"
+            lit: goalButton.lit
+        }
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: 16
+            color: Theme.outlineVariant
+        }
+
+        Unit {
+            anchors.verticalCenter: parent.verticalCenter
+            value: Math.round(root.engine.dailyGoal)
+            unit: "min"
+            lit: goalButton.lit
+        }
     }
 
     BarButton {
         id: layoutButton
         color: root.colour
-        caption: root.engine.layoutLabel
         lit: root.notchOpen && root.target === layoutButton
         x: goalButton.visible ? goalButton.x + goalButton.width + root.itemGap : root.edgeInset
         y: Math.round(root.cc - height / 2)
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(28, badge.implicitWidth + 14)
+            height: 22
+            radius: 4
+            color: layoutButton.lit ? Theme.primaryContainer : Theme.level4
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durMed
+                }
+            }
+
+            Txt {
+                id: badge
+                role: "micro"
+                anchors.centerIn: parent
+                text: root.engine.layoutId
+                color: layoutButton.lit ? Theme.onPrimaryContainerColor : Theme.onSurfaceVariantColor
+            }
+        }
+
+        Txt {
+            role: "label"
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 170)
+            elide: Text.ElideRight
+            text: root.engine.layoutLabel
+            color: layoutButton.lit ? Theme.primary : Theme.onSurfaceColor
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durMed
+                }
+            }
+        }
     }
 
     Rectangle {
         id: host
-
         readonly property bool hovered: hostHover.hovered
         readonly property bool shown: root.notchOpen
         readonly property Item content: root.target === goalButton ? goalContent : layoutsContent
@@ -406,7 +443,7 @@ Item {
         height: present ? Math.max(0, h) : 0
         x: Math.round(Math.max(8, Math.min(cm - width / 2, root.length - width - 8)))
         y: Math.round(root.radius - root.popupGap - height + (1 - enter) * 8)
-        radius: Theme.radiusLg
+        radius: Theme.radiusMd
         color: Theme.level3
         border.width: 1
         border.color: Theme.outlineVariant
@@ -444,10 +481,8 @@ Item {
 
         Item {
             id: layoutsContent
-
             readonly property bool on: root.target === layoutButton
-
-            implicitWidth: 264
+            implicitWidth: 288
             implicitHeight: Math.min(372, layoutList.contentHeight)
             width: implicitWidth
             height: implicitHeight
@@ -470,13 +505,12 @@ Item {
 
                 delegate: Rectangle {
                     id: row
-
                     required property var modelData
                     readonly property bool current: modelData.key === root.engine.layoutId
-
+                    readonly property bool isVariant: modelData.variant !== ""
                     width: ListView.view.width
                     height: 34
-                    radius: Theme.radiusMd
+                    radius: Theme.radiusSm
                     color: current ? Theme.primaryContainer : Qt.rgba(Theme.onSurfaceColor.r, Theme.onSurfaceColor.g, Theme.onSurfaceColor.b, rowArea.containsMouse ? Theme.stateHover : 0)
 
                     Behavior on color {
@@ -488,24 +522,34 @@ Item {
                     Txt {
                         role: "caption"
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.sp3
-                        anchors.right: code.left
+                        anchors.leftMargin: Theme.sp3 + (row.isVariant ? Theme.sp3 : 0)
+                        anchors.right: tag.left
                         anchors.rightMargin: Theme.sp2
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
-                        text: (row.modelData.variant !== "" ? "    " : "") + row.modelData.title
-                        color: row.current ? Theme.onPrimaryContainerColor : Theme.onSurfaceColor
+                        text: row.modelData.title
+                        color: row.current ? Theme.onPrimaryContainerColor : row.isVariant ? Theme.onSurfaceVariantColor : Theme.onSurfaceColor
                     }
 
-                    Txt {
-                        id: code
-                        role: "micro"
+                    Rectangle {
+                        id: tag
                         anchors.right: parent.right
-                        anchors.rightMargin: Theme.sp3
+                        anchors.rightMargin: Theme.sp2
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.modelData.key
-                        color: row.current ? Theme.onPrimaryContainerColor : Theme.onSurfaceVariantColor
-                        opacity: row.current ? 0.8 : 1
+                        width: Math.min(88, tagText.implicitWidth + 14)
+                        height: 20
+                        radius: 4
+                        color: row.current ? Qt.alpha(Theme.onPrimaryContainerColor, 0.15) : Theme.level4
+
+                        Txt {
+                            id: tagText
+                            role: "micro"
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width - 10)
+                            elide: Text.ElideRight
+                            text: row.modelData.key
+                            color: row.current ? Theme.onPrimaryContainerColor : Theme.onSurfaceVariantColor
+                        }
                     }
 
                     MouseArea {
@@ -521,10 +565,8 @@ Item {
 
         Item {
             id: goalContent
-
             readonly property bool on: root.target === goalButton
-
-            implicitWidth: 304
+            implicitWidth: 280
             implicitHeight: goalCol.implicitHeight + 16
             width: implicitWidth
             height: implicitHeight
@@ -543,13 +585,12 @@ Item {
                 x: Theme.sp2
                 y: Theme.sp2
                 width: parent.width - Theme.sp4
-                spacing: Theme.sp3
+                spacing: Theme.sp4
 
-                Stepper {
-                    title: "Target speed"
-                    hint: "Speed needed to pass a phase"
-                    value: root.engine.targetWpm
+                Control {
+                    title: "TARGET SPEED"
                     unit: "wpm"
+                    value: root.engine.targetWpm
                     onStep: dir => root.engine.targetWpm += dir * 5
                 }
 
@@ -559,12 +600,10 @@ Item {
                     color: Theme.outlineVariant
                 }
 
-                Stepper {
-                    title: "Daily goal"
-                    hint: Math.round(root.engine.dailyMinutes) + " of " + Math.round(root.engine.dailyGoal) + " min today"
-                    value: root.engine.dailyGoal
+                Control {
+                    title: "DAILY GOAL"
                     unit: "min"
-                    progress: root.engine.dailyMinutes / Math.max(1, root.engine.dailyGoal)
+                    value: root.engine.dailyGoal
                     onStep: dir => root.engine.dailyGoal += dir * 5
                 }
             }
