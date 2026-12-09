@@ -76,10 +76,9 @@ Item {
                 spacing: Theme.sp2
 
                 Txt {
-                    role: "overline"
-                    text: grp.hasFocus && root.engine.phaseLabel !== "" ? root.engine.phaseLabel.toUpperCase() : grp.modelData.name.toUpperCase()
+                    role: "caption"
+                    text: grp.modelData.name.charAt(0).toUpperCase() + grp.modelData.name.slice(1)
                     color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
-                    font.pixelSize: Theme.ui(11)
                 }
 
                 Row {
@@ -94,6 +93,7 @@ Item {
                             id: chip
 
                             required property var modelData
+
                             readonly property real ratio: modelData.tries === 0 ? 0 : Math.min(1, modelData.wpm / Math.max(1, root.engine.targetWpm))
                             readonly property real strength: modelData.tries === 0 ? 0 : 0.12 + 0.88 * ratio
                             readonly property bool passed: modelData.passed
@@ -179,7 +179,6 @@ Item {
 
                 Connections {
                     target: root
-
                     function onTipChipChanged() {
                         ov.place();
                     }
@@ -192,6 +191,7 @@ Item {
                     readonly property real wantW: tipCol.implicitWidth + Theme.sp3 * 2
                     readonly property real wantH: tipCol.implicitHeight + Theme.sp2 * 2
                     readonly property bool flipUp: ov.ay + ov.ch + 8 + wantH > ov.height - 8
+
                     property real enter: root.tipShown ? 1 : 0
 
                     width: wantW

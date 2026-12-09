@@ -8,42 +8,42 @@ Text {
 
     readonly property var roles: ({
             headline: {
-                size: 22,
+                size: 26,
                 weight: Font.Medium,
                 spacing: 0
             },
             title: {
-                size: 16,
+                size: 19,
                 weight: Font.Medium,
                 spacing: 0
             },
             label: {
-                size: 14,
+                size: 16,
                 weight: Font.Medium,
                 spacing: 0.1
             },
             body: {
-                size: 14,
+                size: 16,
                 weight: Font.Normal,
                 spacing: 0
             },
             caption: {
+                size: 14,
+                weight: Font.Normal,
+                spacing: 0.2
+            },
+            micro: {
                 size: 12,
                 weight: Font.Normal,
                 spacing: 0.3
             },
-            micro: {
-                size: 10,
-                weight: Font.Normal,
-                spacing: 0.4
-            },
             overline: {
-                size: 10,
+                size: 12,
                 weight: Font.Medium,
-                spacing: 1.4
+                spacing: 1.2
             }
         })
-    readonly property var spec: roles[role] || roles.body
+    readonly property var spec: roles[role] ?? roles.body
 
     color: Theme.onSurfaceColor
     font.family: Theme.uiFamily

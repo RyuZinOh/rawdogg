@@ -76,11 +76,6 @@ Window {
             Layout.fillWidth: true
         }
 
-        KeyStrip {
-            engine: ctl
-            Layout.fillWidth: true
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -97,11 +92,27 @@ Window {
                     Layout.fillWidth: true
                 }
 
-                KeyboardView {
-                    engine: ctl
-                    unit: win.u
-                    pressed: win.down
+                Rectangle {
+                    id: board
+
+                    readonly property real pad: Theme.sp4
+
                     Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: kb.implicitWidth - 4 + pad * 2
+                    implicitHeight: kb.implicitHeight - 4 + pad * 2
+                    radius: Theme.radiusLg
+                    color: Theme.surfaceContainerLowest
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+
+                    KeyboardView {
+                        id: kb
+                        engine: ctl
+                        unit: win.u
+                        pressed: win.down
+                        x: board.pad
+                        y: board.pad
+                    }
                 }
             }
         }
