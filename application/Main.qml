@@ -23,8 +23,7 @@ Window {
 
     TypingController {
         id: ctl
-        target: "सा सु से सो"
-        Component.onCompleted: restoreLayout()
+        Component.onCompleted: start()
         onLayoutError: m => console.log("layout error:", m)
         onPhasesError: m => console.log("phases error:", m)
     }
@@ -79,7 +78,6 @@ Window {
 
         KeyStrip {
             engine: ctl
-            visible: ctl.training
             Layout.fillWidth: true
         }
 
@@ -116,6 +114,7 @@ Window {
         anchors.bottom: parent.bottom
         height: win.barHeight
     }
+
     Toast {
         id: toast
         engine: ctl
@@ -123,7 +122,6 @@ Window {
 
     Connections {
         target: ctl
-
         function onLessonFinished() {
             toast.show();
         }
