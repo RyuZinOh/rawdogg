@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 #include <QtQmlIntegration>
+#include <span>
 
 class Theme : public QObject {
   Q_OBJECT
@@ -63,11 +64,11 @@ class Theme : public QObject {
   Q_PROPERTY(QColor level3 READ level3 NOTIFY changed)
   Q_PROPERTY(QColor level4 READ level4 NOTIFY changed)
 
-  Q_PROPERTY(QString uiFamily MEMBER m_uiFamily NOTIFY changed)
-  Q_PROPERTY(QString fontFamily MEMBER m_fontFamily NOTIFY changed)
-  Q_PROPERTY(qreal uiScale MEMBER m_uiScale NOTIFY changed)
-  Q_PROPERTY(qreal maxKeySize MEMBER m_maxKeySize NOTIFY changed)
-  Q_PROPERTY(qreal keyRadius MEMBER m_keyRadius NOTIFY changed)
+  Q_PROPERTY(QString uiFamily MEMBER m_uiFamily CONSTANT)
+  Q_PROPERTY(QString fontFamily MEMBER m_fontFamily CONSTANT)
+  Q_PROPERTY(qreal uiScale MEMBER m_uiScale CONSTANT)
+  Q_PROPERTY(qreal maxKeySize MEMBER m_maxKeySize CONSTANT)
+  Q_PROPERTY(qreal keyRadius MEMBER m_keyRadius CONSTANT)
 
   Q_PROPERTY(int sp1 MEMBER m_sp1 CONSTANT)
   Q_PROPERTY(int sp2 MEMBER m_sp2 CONSTANT)
@@ -86,6 +87,7 @@ class Theme : public QObject {
   Q_PROPERTY(int durFast MEMBER m_durFast CONSTANT)
   Q_PROPERTY(int durMed MEMBER m_durMed CONSTANT)
   Q_PROPERTY(int durSlow MEMBER m_durSlow CONSTANT)
+
   Q_PROPERTY(qreal springStiffness MEMBER m_springStiffness CONSTANT)
   Q_PROPERTY(qreal springDamping MEMBER m_springDamping CONSTANT)
   Q_PROPERTY(qreal springEpsilon MEMBER m_springEpsilon CONSTANT)
@@ -113,6 +115,13 @@ Q_SIGNALS:
   void changed();
 
 private:
+  struct ColorEntry {
+    const char *key;
+    QColor Theme::*dst;
+    const char *fallback;
+  };
+
+  static std::span<const ColorEntry> colorEntries();
   void rewatch();
 
   QColor m_primary, m_onPrimary, m_primaryContainer, m_onPrimaryContainer;
@@ -128,8 +137,8 @@ private:
   QColor m_inverseSurface, m_inverseOnSurface, m_inversePrimary;
   QColor m_scrim, m_shadow, m_surfaceTint;
 
-  QString m_fontFamily;
-  QString m_uiFamily;
+  QString m_fontFamily = QStringLiteral("Noto Sans Devanagari");
+  QString m_uiFamily = QStringLiteral("Google Sans");
   qreal m_uiScale = 1.25;
   qreal m_maxKeySize = 52;
   qreal m_keyRadius = 6;
