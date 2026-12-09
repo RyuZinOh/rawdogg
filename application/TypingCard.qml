@@ -62,7 +62,6 @@ Item {
 
     Connections {
         target: root.engine
-
         function onTargetChanged() {
             root.rebuild();
         }
@@ -79,6 +78,7 @@ Item {
             id: typingFlow
             width: parent.width
             spacing: 0
+
             onPositioningComplete: root.placeCaret()
 
             Repeater {
@@ -107,7 +107,6 @@ Item {
                             width: Math.max(tmOrig.advanceWidth, tm.advanceWidth) > 0 ? Math.max(tmOrig.advanceWidth, tm.advanceWidth) : Math.round(root.fontSize * 0.28)
                             height: Math.round(root.fontSize * 1.3)
                             font.pixelSize: root.fontSize
-                            font.family: Theme.fontFamily
                             color: st === 2 ? Theme.error : st === 1 ? Theme.primary : inWord ? Theme.onSurfaceVariantColor : Theme.outline
 
                             TextMetrics {
@@ -149,17 +148,19 @@ Item {
 
             Behavior on x {
                 enabled: root.caretReady
-                Spring {
+                SpringAnimation {
                     spring: 5
                     damping: 0.5
+                    epsilon: 0.25
                 }
             }
 
             Behavior on y {
                 enabled: root.caretReady
-                Spring {
+                SpringAnimation {
                     spring: 5
                     damping: 0.5
+                    epsilon: 0.25
                 }
             }
         }
@@ -172,10 +173,10 @@ Item {
         anchors.bottom: parent.bottom
         spacing: Theme.sp1
 
-        Txt {
-            role: "body"
+        Text {
             visible: !root.engine.typable
             color: Theme.error
+            font.pixelSize: Theme.ui(16)
             text: "not typable on this layout: " + root.engine.unreachable
         }
     }

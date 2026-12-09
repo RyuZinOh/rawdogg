@@ -3,6 +3,7 @@ import rawdogg
 
 Rectangle {
     id: root
+
     property real unit: 40
     property real gx: 0
     property real gy: 0
@@ -10,8 +11,10 @@ Rectangle {
     property bool active: false
     property bool down: false
     property string label: ""
+
     property real pressScale: down ? 0.9 : 1
     property real flash: 0
+
     x: gx * unit
     y: gy * unit
     width: gw * unit - 4
@@ -20,19 +23,24 @@ Rectangle {
     scale: pressScale
     color: down ? Theme.primary : active ? Theme.primaryContainer : Theme.level1
     border.width: 0
+
     onDownChanged: if (down)
         flashAnim.restart()
+
     Behavior on color {
         ColorAnimation {
             duration: Theme.durFast
         }
     }
+
     Behavior on pressScale {
-        Spring {
+        SpringAnimation {
             spring: 4
             damping: 0.3
+            epsilon: 0.001
         }
     }
+
     NumberAnimation {
         id: flashAnim
         target: root
@@ -42,14 +50,15 @@ Rectangle {
         duration: 220
         easing.type: Easing.OutCubic
     }
+
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Qt.alpha(Theme.onSurfaceColor, 0.35)
         opacity: root.flash
     }
-    Txt {
-        role: "micro"
+
+    Text {
         anchors.centerIn: parent
         text: root.label
         color: root.down ? Theme.onPrimaryColor : root.active ? Theme.onPrimaryContainerColor : Theme.onSurfaceVariantColor

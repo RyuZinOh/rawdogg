@@ -75,10 +75,10 @@ Item {
 
                 spacing: Theme.sp2
 
-                Txt {
-                    role: "caption"
+                Text {
                     text: grp.modelData.name.charAt(0).toUpperCase() + grp.modelData.name.slice(1)
                     color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
+                    font.pixelSize: Theme.ui(14)
                 }
 
                 Row {
@@ -137,7 +137,6 @@ Item {
                                 color: chip.locked ? Theme.outline : chip.passed ? Theme.onPrimaryContainerColor : chip.strength > 0.6 ? Theme.onPrimaryColor : Theme.onSurfaceColor
                                 opacity: chip.locked ? 0.6 : 1
                                 font.pixelSize: Math.round(chip.height * 0.54)
-                                font.family: Theme.fontFamily
                             }
                         }
                     }
@@ -258,44 +257,43 @@ Item {
                                 text: tip.d.label
                                 color: Theme.onSurfaceColor
                                 font.pixelSize: Theme.ui(16)
-                                font.family: Theme.fontFamily
                             }
 
-                            Txt {
-                                role: "micro"
+                            Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: tip.d.locked ? "LOCKED" : tip.d.passed ? "PASSED" : tip.d.focused ? "TRAINING" : ""
                                 color: tip.d.passed ? Theme.primary : Theme.onSurfaceVariantColor
+                                font.pixelSize: Theme.ui(12)
                                 visible: text !== ""
                             }
                         }
 
-                        Txt {
-                            role: "caption"
+                        Text {
                             visible: !tip.d.locked
                             text: tip.d.tries === 0 ? "No attempts yet" : "Tries  " + tip.d.tries
                             color: Theme.onSurfaceVariantColor
+                            font.pixelSize: Theme.ui(14)
                         }
 
-                        Txt {
-                            role: "caption"
+                        Text {
                             visible: !tip.d.locked && tip.d.tries > 0
                             text: "Accuracy  " + Math.round(tip.d.acc * 100) + "%"
                             color: tip.d.acc < 0.95 ? Theme.error : Theme.onSurfaceVariantColor
+                            font.pixelSize: Theme.ui(14)
                         }
 
-                        Txt {
-                            role: "caption"
+                        Text {
                             visible: !tip.d.locked && tip.d.tries > 0
                             text: "Speed  " + Math.round(tip.d.wpm) + " / " + Math.round(root.engine.targetWpm) + " wpm"
                             color: tip.d.wpm >= root.engine.targetWpm ? Theme.primary : Theme.onSurfaceVariantColor
+                            font.pixelSize: Theme.ui(14)
                         }
 
-                        Txt {
-                            role: "caption"
+                        Text {
                             visible: tip.d.locked
                             text: "Pass earlier phases to unlock"
                             color: Theme.onSurfaceVariantColor
+                            font.pixelSize: Theme.ui(14)
                         }
                     }
                 }

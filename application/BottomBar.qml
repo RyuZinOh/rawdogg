@@ -115,9 +115,10 @@ Item {
     }
 
     Behavior on notchProgress {
-        Spring {
+        SpringAnimation {
             spring: 4
             damping: 0.25
+            epsilon: 0.25
         }
     }
 
@@ -158,11 +159,13 @@ Item {
 
         spacing: 3
 
-        Txt {
+        Text {
             id: num
-            role: "label"
             text: un.value
             color: un.lit ? Theme.primary : Theme.onSurfaceColor
+            font.pixelSize: Theme.ui(16)
+            font.weight: Font.Medium
+
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.durMed
@@ -170,11 +173,11 @@ Item {
             }
         }
 
-        Txt {
-            role: "micro"
+        Text {
             anchors.baseline: num.baseline
             text: un.unit
             color: Theme.onSurfaceVariantColor
+            font.pixelSize: Theme.ui(12)
         }
     }
 
@@ -195,11 +198,12 @@ Item {
             }
         }
 
-        Txt {
-            role: "title"
+        Text {
             anchors.centerIn: parent
             text: rb.glyph
             color: area.pressed ? Theme.onPrimaryColor : Theme.onSurfaceColor
+            font.pixelSize: Theme.ui(19)
+            font.weight: Font.Medium
         }
 
         MouseArea {
@@ -246,11 +250,13 @@ Item {
         width: parent ? parent.width : 0
         spacing: Theme.sp2
 
-        Txt {
-            role: "overline"
+        Text {
             text: cn.title
             color: Theme.onSurfaceVariantColor
             opacity: 0.7
+            font.pixelSize: Theme.ui(12)
+            font.weight: Font.Medium
+            font.letterSpacing: 1.2
         }
 
         Item {
@@ -268,17 +274,19 @@ Item {
                 anchors.centerIn: parent
                 spacing: Theme.sp1
 
-                Txt {
+                Text {
                     id: big
-                    role: "headline"
                     text: Math.round(cn.value)
+                    color: Theme.onSurfaceColor
+                    font.pixelSize: Theme.ui(26)
+                    font.weight: Font.Medium
                 }
 
-                Txt {
-                    role: "caption"
+                Text {
                     anchors.baseline: big.baseline
                     text: cn.unit
                     color: Theme.onSurfaceVariantColor
+                    font.pixelSize: Theme.ui(14)
                 }
             }
 
@@ -380,12 +388,20 @@ Item {
 
         Behavior on w {
             enabled: host.settled
-            Spring {}
+            SpringAnimation {
+                spring: 3
+                damping: 0.4
+                epsilon: 0.25
+            }
         }
 
         Behavior on h {
             enabled: host.settled
-            Spring {}
+            SpringAnimation {
+                spring: 3
+                damping: 0.4
+                epsilon: 0.25
+            }
         }
 
         HoverHandler {

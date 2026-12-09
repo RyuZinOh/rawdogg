@@ -64,8 +64,6 @@ class Theme : public QObject {
   Q_PROPERTY(QColor level3 READ level3 NOTIFY changed)
   Q_PROPERTY(QColor level4 READ level4 NOTIFY changed)
 
-  Q_PROPERTY(QString uiFamily MEMBER m_uiFamily CONSTANT)
-  Q_PROPERTY(QString fontFamily MEMBER m_fontFamily CONSTANT)
   Q_PROPERTY(qreal uiScale MEMBER m_uiScale CONSTANT)
   Q_PROPERTY(qreal maxKeySize MEMBER m_maxKeySize CONSTANT)
   Q_PROPERTY(qreal keyRadius MEMBER m_keyRadius CONSTANT)
@@ -87,10 +85,6 @@ class Theme : public QObject {
   Q_PROPERTY(int durFast MEMBER m_durFast CONSTANT)
   Q_PROPERTY(int durMed MEMBER m_durMed CONSTANT)
   Q_PROPERTY(int durSlow MEMBER m_durSlow CONSTANT)
-
-  Q_PROPERTY(qreal springStiffness MEMBER m_springStiffness CONSTANT)
-  Q_PROPERTY(qreal springDamping MEMBER m_springDamping CONSTANT)
-  Q_PROPERTY(qreal springEpsilon MEMBER m_springEpsilon CONSTANT)
 
   Q_PROPERTY(qreal stateHover MEMBER m_stateHover CONSTANT)
   Q_PROPERTY(qreal statePress MEMBER m_statePress CONSTANT)
@@ -137,8 +131,6 @@ private:
   QColor m_inverseSurface, m_inverseOnSurface, m_inversePrimary;
   QColor m_scrim, m_shadow, m_surfaceTint;
 
-  QString m_fontFamily = QStringLiteral("Noto Sans Devanagari");
-  QString m_uiFamily = QStringLiteral("Google Sans");
   qreal m_uiScale = 1.25;
   qreal m_maxKeySize = 52;
   qreal m_keyRadius = 6;
@@ -147,7 +139,6 @@ private:
       m_sp8 = 32, m_sp10 = 40;
   int m_radiusSm = 6, m_radiusMd = 12, m_radiusLg = 20, m_radiusXl = 28;
   int m_durFast = 100, m_durMed = 180, m_durSlow = 300;
-  qreal m_springStiffness = 3.0, m_springDamping = 0.4, m_springEpsilon = 0.25;
   qreal m_stateHover = 0.08, m_statePress = 0.12;
   int m_textLabel = 11, m_textBody = 14, m_textTitle = 20;
 

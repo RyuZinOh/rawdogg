@@ -25,10 +25,8 @@ Rectangle {
 
     function show() {
         passed = engine.lastPassed;
-
         const src = passed ? snap : engine.strip.filter(u => u.focus);
         needTries = src.some(u => u.tries < minTries);
-
         const out = [];
         for (const u of src) {
             out.push({
@@ -50,7 +48,6 @@ Rectangle {
                 });
         }
         cells = out;
-
         shown = true;
         if (autoHideMs > 0)
             hideTimer.restart();
@@ -73,15 +70,15 @@ Rectangle {
     z: 100
 
     Behavior on slide {
-        Spring {
+        SpringAnimation {
             spring: 3
             damping: 0.35
+            epsilon: 0.001
         }
     }
 
     Connections {
         target: root.engine
-
         function onProgressChanged() {
             if (root.engine.training)
                 root.snap = root.engine.strip.filter(u => u.focus);
@@ -130,25 +127,25 @@ Rectangle {
                         text: cell.modelData.text
                         color: Theme.onSurfaceColor
                         font.pixelSize: Theme.ui(15)
-                        font.family: Theme.fontFamily
                     }
 
-                    Txt {
+                    Text {
                         id: valueText
                         visible: !cell.modelData.glyph
                         anchors.verticalCenter: parent.verticalCenter
-                        role: "caption"
                         textFormat: Text.StyledText
                         text: cell.modelData.text
+                        color: Theme.onSurfaceColor
+                        font.pixelSize: Theme.ui(14)
                     }
                 }
             }
         }
 
-        Txt {
-            role: "caption"
+        Text {
             text: root.passed ? "Passed" : "Failed"
             color: root.passed ? Theme.primary : Theme.error
+            font.pixelSize: Theme.ui(14)
             font.bold: true
         }
     }
