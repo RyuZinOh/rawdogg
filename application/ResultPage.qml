@@ -12,75 +12,71 @@ Item {
 
     signal next
 
-    component Big: Column {
-        id: bg
+    component Metric: Column {
+        id: m
         property string label
         property string value
         property string unit: ""
+        property bool accent: false
+        property int size: 22
+        spacing: 2
+
         Text {
-            text: bg.label
+            text: m.label
             color: Theme.onSurfaceVariantColor
             opacity: 0.7
-            font.pixelSize: Theme.ui(12)
+            font.pixelSize: Theme.ui(11)
+            font.weight: Font.Medium
             font.letterSpacing: 1.2
         }
         Row {
             spacing: Theme.sp1
+
             Text {
-                id: bv
-                text: bg.value
-                color: Theme.primary
-                font.pixelSize: Theme.ui(56)
+                id: num
+                text: m.value
+                color: m.accent ? Theme.primary : Theme.onSurfaceColor
+                font.pixelSize: Theme.ui(m.size)
                 font.weight: Font.Medium
             }
             Text {
-                anchors.baseline: bv.baseline
-                text: bg.unit
+                anchors.baseline: num.baseline
+                visible: m.unit !== ""
+                text: m.unit
                 color: Theme.onSurfaceVariantColor
-                font.pixelSize: Theme.ui(14)
+                font.pixelSize: Theme.ui(12)
             }
-        }
-    }
-
-    component Small: Column {
-        id: sm
-        property string label
-        property string value
-        Text {
-            text: sm.label
-            color: Theme.onSurfaceVariantColor
-            opacity: 0.7
-            font.pixelSize: Theme.ui(12)
-            font.letterSpacing: 1.2
-        }
-        Text {
-            text: sm.value
-            color: Theme.onSurfaceColor
-            font.pixelSize: Theme.ui(24)
-            font.weight: Font.Medium
         }
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.sp5
 
-        Item {
+        RowLayout {
             Layout.fillWidth: true
-            implicitHeight: status.implicitHeight
+            spacing: Theme.sp3
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: root.r.phase || ""
                 color: Theme.onSurfaceVariantColor
-                font.pixelSize: Theme.ui(14)
+                font.pixelSize: Theme.ui(13)
             }
             Text {
-                id: status
-                anchors.right: parent.right
+                visible: root.r.newBest === true
+                text: "★ personal best"
+                color: Theme.primary
+                font.pixelSize: Theme.ui(13)
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            Text {
                 text: root.r.passed ? "PASSED" : "FAILED"
                 color: root.r.passed ? Theme.primary : Theme.error
-                font.pixelSize: Theme.ui(16)
+                font.pixelSize: Theme.ui(14)
                 font.bold: true
                 font.letterSpacing: 1.2
             }
@@ -88,55 +84,51 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Theme.sp10
+            spacing: Theme.sp8
 
-            Big {
+            Metric {
                 label: "WPM"
                 value: String(Math.round(root.r.wpm || 0))
+                size: 40
+                accent: true
             }
-            Big {
+            Metric {
                 label: "ACCURACY"
                 value: String(Math.round(root.r.acc || 0))
                 unit: "%"
+                size: 40
+                accent: true
             }
             Item {
                 Layout.fillWidth: true
             }
-            Small {
+            Metric {
                 Layout.alignment: Qt.AlignBottom
                 label: "TIME"
-                value: (root.r.secs || 0).toFixed(1) + "s"
+                value: (root.r.secs || 0).toFixed(1)
+                unit: "s"
             }
-            Small {
+            Metric {
                 Layout.alignment: Qt.AlignBottom
                 label: "ERRORS"
                 value: String(root.r.errors || 0)
             }
-            Small {
+            Metric {
                 Layout.alignment: Qt.AlignBottom
                 label: "CHARS"
                 value: String(root.r.chars || 0)
             }
         }
 
-        Text {
-            visible: root.r.newBest === true
-            text: "★ new personal best"
-            color: Theme.primary
-            font.pixelSize: Theme.ui(14)
-        }
-
         Canvas {
             id: graph
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: 100
+            Layout.preferredHeight: 150
             readonly property var w: root.r.wpmSeries || []
             readonly property var e: root.r.errSeries || []
             onWChanged: requestPaint()
             onEChanged: requestPaint()
             onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
 
             Connections {
                 target: Theme
@@ -192,63 +184,56 @@ Item {
             }
         }
 
-        Column {
+        Flow {
             Layout.fillWidth: true
-            spacing: Theme.sp2
-
-            Text {
-                text: "FOCUS KEYS"
-                color: Theme.onSurfaceVariantColor
-                opacity: 0.7
-                font.pixelSize: Theme.ui(12)
-                font.letterSpacing: 1.2
-            }
+            spacing: Theme.sp8
 
             Repeater {
                 model: root.r.keys || []
+
                 delegate: Row {
                     id: kr
                     required property var modelData
                     readonly property bool accOk: modelData.tries > 0 && modelData.acc >= root.minAcc
                     readonly property bool spdOk: modelData.wpm > 0 && modelData.wpm >= root.engine.targetWpm
                     readonly property bool trOk: modelData.tries >= root.minTries
-                    spacing: Theme.sp6
+                    spacing: Theme.sp3
 
                     Text {
-                        width: 40
+                        anchors.verticalCenter: parent.verticalCenter
                         text: kr.modelData.label
                         color: Theme.onSurfaceColor
-                        font.pixelSize: Theme.ui(20)
+                        font.pixelSize: Theme.ui(22)
                     }
-                    Text {
-                        width: 150
-                        text: (kr.modelData.acc * 100).toFixed(1) + "% / " + Math.round(root.minAcc * 100) + "%"
-                        color: kr.accOk ? Theme.primary : Theme.error
-                        font.pixelSize: Theme.ui(14)
-                    }
-                    Text {
-                        width: 150
-                        text: Math.round(kr.modelData.wpm) + " / " + Math.round(root.engine.targetWpm) + " wpm"
-                        color: kr.spdOk ? Theme.primary : Theme.error
-                        font.pixelSize: Theme.ui(14)
-                    }
-                    Text {
-                        text: Math.min(kr.modelData.tries, root.minTries) + " / " + root.minTries + " tries"
-                        color: kr.trOk ? Theme.primary : Theme.error
-                        font.pixelSize: Theme.ui(14)
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            text: (kr.modelData.acc * 100).toFixed(1) + "% / " + Math.round(root.minAcc * 100) + "%"
+                            color: kr.accOk ? Theme.primary : Theme.error
+                            font.pixelSize: Theme.ui(12)
+                        }
+                        Text {
+                            text: Math.round(kr.modelData.wpm) + " / " + Math.round(root.engine.targetWpm) + " wpm"
+                            color: kr.spdOk ? Theme.primary : Theme.error
+                            font.pixelSize: Theme.ui(12)
+                        }
+                        Text {
+                            text: Math.min(kr.modelData.tries, root.minTries) + " / " + root.minTries + " tries"
+                            color: kr.trOk ? Theme.primary : Theme.error
+                            font.pixelSize: Theme.ui(12)
+                        }
                     }
                 }
             }
         }
 
-        Rectangle {
+        Text {
             id: btn
-            readonly property bool hovered: btnArea.containsMouse
             Layout.alignment: Qt.AlignHCenter
-            implicitWidth: btnRow.implicitWidth + Theme.sp8
-            implicitHeight: 48
-            radius: height / 2
-            color: btnArea.pressed ? Theme.primary : Qt.tint(Theme.level4, Qt.rgba(Theme.onSurfaceColor.r, Theme.onSurfaceColor.g, Theme.onSurfaceColor.b, hovered ? Theme.stateHover : 0))
+            text: "↻"
+            color: btnArea.containsMouse ? Theme.primary : Theme.onSurfaceVariantColor
+            font.pixelSize: Theme.ui(32)
 
             Behavior on color {
                 ColorAnimation {
@@ -256,28 +241,10 @@ Item {
                 }
             }
 
-            Row {
-                id: btnRow
-                anchors.centerIn: parent
-                spacing: Theme.sp2
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "↻"
-                    color: btnArea.pressed ? Theme.onPrimaryColor : Theme.onSurfaceColor
-                    font.pixelSize: Theme.ui(22)
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "next lesson"
-                    color: btnArea.pressed ? Theme.onPrimaryColor : Theme.onSurfaceVariantColor
-                    font.pixelSize: Theme.ui(14)
-                }
-            }
-
             MouseArea {
                 id: btnArea
                 anchors.fill: parent
+                anchors.margins: -Theme.sp2
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.next()
