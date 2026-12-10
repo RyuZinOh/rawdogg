@@ -80,11 +80,25 @@ Window {
         }
     }
 
-    Loader {
-        anchors.fill: parent
+    KeyStrip {
+        id: strip
+        engine: ctl
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
         anchors.topMargin: Theme.sp6
+    }
+
+    Loader {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: strip.bottom
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: win.pad
+        anchors.rightMargin: win.pad
+        anchors.topMargin: Theme.sp5
         anchors.bottomMargin: Theme.sp5 + win.barHeight + (win.showResult ? 0 : kb.height + Theme.sp4)
         sourceComponent: win.showResult ? resultPage : typingPage
     }
