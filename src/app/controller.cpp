@@ -76,6 +76,56 @@ void TypingController::eraseWord() {
   Q_EMIT progressChanged();
 }
 
+QVariantMap TypingController::buildResult(bool passed) const {
+  const auto &tr = m_session.trace();
+  const double secs = m_session.seconds();
+  const double best = m_store.bestWpm(m_layout);
+
+  QVariantList wpmSeries, errSeries;
+  if (!tr.empty()) {
+    constexpr int kWin = 3;
+    const qint64 lastMs = tr.back().ms;
+    const int n = qMax(1, qCeil(static_cast<double>(lastMs) / 1000.0));
+    auto at = [&](qint64 ms) {
+      Session::Sample out{0, 0, 0};
+      for (const auto &s : tr) {
+        if (s.ms > ms)
+          break;
+        out = s;
+      }
+      return out;
+    };
+    for (int t = 1; t <= n; ++t) {
+      const qint64 endMs = t == n ? lastMs : t * 1000;
+      const qint64 startMs = qMax<qint64>(0, endMs - kWin * 1000);
+      const double minutes = static_cast<double>(endMs - startMs) / 60000.0;
+      const int dc = at(endMs).chars - at(startMs).chars;
+      wpmSeries << (minutes > 0 ? qMax(0.0, dc / 5.0 / minutes) : 0.0);
+      errSeries << (at(endMs).errors - at((t - 1) * 1000).errors);
+    }
+  }
+
+  QVariantList keys;
+  for (const QVariant &v : strip())
+    if (v.toMap().value(u"focus"_s).toBool())
+      keys << v;
+
+  QVariantMap r;
+  r.insert(u"wpm"_s, m_session.wpm());
+  r.insert(u"acc"_s, m_session.accuracy() * 100.0);
+  r.insert(u"secs"_s, secs);
+  r.insert(u"errors"_s, m_session.errors());
+  r.insert(u"chars"_s, static_cast<int>(m_clusters.size()));
+  r.insert(u"passed"_s, passed);
+  r.insert(u"phase"_s, m_progress.label());
+  r.insert(u"best"_s, best);
+  r.insert(u"newBest"_s, best > 0.0 && m_session.wpm() > best);
+  r.insert(u"wpmSeries"_s, wpmSeries);
+  r.insert(u"errSeries"_s, errSeries);
+  r.insert(u"keys"_s, keys);
+  return r;
+}
+
 void TypingController::rebuildClusters() {
   m_clusters.clear();
   m_clusterCps.clear();
@@ -268,6 +318,7 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
                           : m_progress.gateReason(m_session);
     const double acc = m_session.accuracy();
     const double secs = m_session.seconds();
+    m_result = buildResult(passed);
     if (passed)
       m_progress.advance();
     m_store.saveStats(m_layout, m_session.stats());

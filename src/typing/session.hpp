@@ -19,6 +19,12 @@ public:
   Result press(int evdev, bool shift);
   Result eraseWord();
 
+  struct Sample {
+    qint64 ms;
+    int chars;
+    int errors;
+  };
+  const std::vector<Sample> &trace() const { return m_trace; }
   const QString &target() const { return m_targetText; }
   QString typed() const { return QString::fromStdU32String(m_typed); }
   int nextKey() const { return m_nextKey; }
@@ -58,6 +64,7 @@ public:
   }
 
 private:
+  std::vector<Sample> m_trace;
   std::vector<int> m_chars;
   char32_t charFor(int evdev, bool shift) const;
   void updateNext();

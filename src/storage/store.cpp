@@ -204,3 +204,12 @@ double Store::todaySeconds() const {
     return q.value(0).toDouble();
   return 0.0;
 }
+
+double Store::bestWpm(const QString &layout) const {
+  QSqlQuery q(m_db);
+  q.prepare(u"SELECT COALESCE(MAX(wpm), 0) FROM lessons WHERE layout = ?"_s);
+  q.addBindValue(layout);
+  if (run(q) && q.next())
+    return q.value(0).toDouble();
+  return 0.0;
+}

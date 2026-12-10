@@ -38,6 +38,7 @@ void Session::validate() {
 void Session::restart() {
   m_pos = 0;
   m_typed.clear();
+  m_trace.clear();
   m_wrong.assign(m_target.size(), false);
   m_errors = 0;
   m_lastHitMs = -1;
@@ -99,6 +100,8 @@ Session::Result Session::press(int evdev, bool shift) {
   m_typed.push_back(ch);
   m_wrong[m_pos] = !hit;
   ++m_pos;
+  m_trace.push_back(
+      {now - m_startMs, static_cast<int>(m_chars[m_pos]), m_errors});
   m_lastHitMs = now;
   updateNext();
   return hit ? Result::Hit : Result::Miss;

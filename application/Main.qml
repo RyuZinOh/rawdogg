@@ -5,7 +5,6 @@ import rawdogg
 
 Window {
     id: win
-
     width: 1100
     height: 900
     minimumWidth: 800
@@ -15,6 +14,7 @@ Window {
     title: "rawdogg"
 
     property var down: ({})
+    property bool showResult: false
     readonly property real pad: Theme.sp8
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 12)))
     readonly property real keyScale: 1
@@ -26,6 +26,7 @@ Window {
         Component.onCompleted: start()
         onLayoutError: m => console.log("layout error:", m)
         onPhasesError: m => console.log("phases error:", m)
+        onLessonFinished: win.showResult = true
     }
 
     Item {
@@ -40,6 +41,11 @@ Window {
             const d = Object.assign({}, win.down);
             d[e.nativeScanCode - 8] = true;
             win.down = d;
+            if (win.showResult) {
+                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Escape || e.key === Qt.Key_Tab)
+                    win.showResult = false;
+                return;
+            }
             if (e.key === Qt.Key_Escape) {
                 ctl.restart();
                 return;
@@ -63,23 +69,10 @@ Window {
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-        anchors.topMargin: Theme.sp6
-        anchors.bottomMargin: Theme.sp5 + win.barHeight
-        spacing: Theme.sp5
-
-        StatsHeader {
-            engine: ctl
-            Layout.fillWidth: true
-        }
+    Component {
+        id: typingPage
 
         Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
             ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -94,9 +87,7 @@ Window {
 
                 Rectangle {
                     id: board
-
                     readonly property real pad: Theme.sp4
-
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: kb.implicitWidth - 4 + pad * 2
                     implicitHeight: kb.implicitHeight - 4 + pad * 2
@@ -118,23 +109,40 @@ Window {
         }
     }
 
+    Component {
+        id: resultPage
+
+        ResultView {
+            engine: ctl
+            onNext: win.showResult = false
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.leftMargin: win.pad
+        anchors.rightMargin: win.pad
+        anchors.topMargin: Theme.sp6
+        anchors.bottomMargin: Theme.sp5 + win.barHeight
+        spacing: Theme.sp5
+
+        StatsHeader {
+            engine: ctl
+            Layout.fillWidth: true
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            sourceComponent: win.showResult ? resultPage : typingPage
+        }
+    }
+
     BottomBar {
         engine: ctl
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: win.barHeight
-    }
-
-    Toast {
-        id: toast
-        engine: ctl
-    }
-
-    Connections {
-        target: ctl
-        function onLessonFinished() {
-            toast.show();
-        }
     }
 }

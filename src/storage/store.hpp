@@ -19,6 +19,7 @@ public:
                  double secs, bool passed);
   QList<double> recentAcc(const QString &layout, int limit, int offset) const;
   double todaySeconds() const;
+  double bestWpm(const QString &layout) const;
 
 private:
   QSqlDatabase m_db;

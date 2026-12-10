@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QtQmlIntegration>
 
 class TypingController : public QObject {
@@ -48,6 +49,7 @@ class TypingController : public QObject {
   Q_PROPERTY(QString lastResult READ lastResult NOTIFY progressChanged)
   Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY progressChanged)
   Q_PROPERTY(QList<double> wpmHistory READ wpmHistory NOTIFY historyChanged)
+  Q_PROPERTY(QVariantMap result READ result NOTIFY lessonFinished)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -64,6 +66,7 @@ public:
   QAbstractItemModel *keys() { return &m_keyModel; }
   QStringList clusters() const { return m_clusters; }
   QVariantList strip() const;
+  QVariantMap result() const { return m_result; }
   int clusterIndex() const;
   QStringList clusterTyped() const;
   QList<int> clusterStates() const;
@@ -135,4 +138,7 @@ private:
   bool m_missed = false;
   QString m_lastResult;
   bool m_lastPassed = false;
+
+  QVariantMap buildResult(bool passed) const;
+  QVariantMap m_result;
 };
