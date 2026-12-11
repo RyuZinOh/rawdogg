@@ -1,5 +1,4 @@
 #pragma once
-
 #include "QRandomGenerator"
 #include "keyboard/keymap.hpp"
 #include "typing/phases.hpp"
@@ -11,15 +10,12 @@ class Progress {
 public:
   bool load(const QString &path, QString &error);
   void setKeys(QList<KeyCap> keys) { m_keys = std::move(keys); }
-
   void setTargetWpm(double wpm) {
     m_targetMs = 12000.0 / qBound(5.0, wpm, 150.0);
   }
   double targetWpm() const { return 12000.0 / m_targetMs; }
-
   bool active() const { return !m_flat.isEmpty(); }
   bool complete() const { return m_complete; }
-
   QString label() const;
   int focusEvdev(int which) const;
   QString summary(const Session &s) const;
@@ -29,7 +25,6 @@ public:
   QString lesson(const Session &s) const;
   bool loadWords(const QString &path, QString &error);
   int wordCount() const { return static_cast<int>(m_words.size()); }
-
   int current() const {
     return m_complete ? static_cast<int>(m_flat.size()) : m_cur;
   }
@@ -62,6 +57,8 @@ public:
 
 private:
   double weight(const Session &s, char32_t ch) const;
+  double need(const Session &s, char32_t ch) const;
+  double focusShare(const Session &s) const;
   struct Entry {
     int stage;
     int index;
@@ -75,11 +72,9 @@ private:
                         int count, bool focusOnly, int minCandidates,
                         QRandomGenerator &rng) const;
   QList<Word> m_words;
-
   bool unitPassed(const Session &s, char32_t ch) const;
   QList<char32_t> pool() const;
   double m_targetMs = 800.0;
-
   QList<Stage> m_stages;
   QList<Entry> m_flat;
   QList<KeyCap> m_keys;
