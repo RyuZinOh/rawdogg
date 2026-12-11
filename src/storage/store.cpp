@@ -213,3 +213,17 @@ double Store::bestWpm(const QString &layout) const {
     return q.value(0).toDouble();
   return 0.0;
 }
+
+QMap<QDate, int> Store::dailyCounts() const {
+  QMap<QDate, int> out;
+  QSqlQuery q(m_db);
+  if (!run(q, u"SELECT date(ts,'unixepoch','localtime') AS d, COUNT(*) "
+              "FROM lessons GROUP BY d"_s))
+    return out;
+  while (q.next()) {
+    const QDate d = QDate::fromString(q.value(0).toString(), Qt::ISODate);
+    if (d.isValid())
+      out.insert(d, q.value(1).toInt());
+  }
+  return out;
+}

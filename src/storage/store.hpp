@@ -1,6 +1,9 @@
 #pragma once
 #include "typing/stats.hpp"
+#include <QDate>
 #include <QHash>
+#include <QList>
+#include <QMap>
 #include <QSqlDatabase>
 #include <QString>
 
@@ -20,6 +23,7 @@ public:
   QList<double> recentAcc(const QString &layout, int limit, int offset) const;
   double todaySeconds() const;
   double bestWpm(const QString &layout) const;
+  QMap<QDate, int> dailyCounts() const;
 
 private:
   QSqlDatabase m_db;

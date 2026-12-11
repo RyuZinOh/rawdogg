@@ -1,7 +1,9 @@
 #include "app/controller.hpp"
 #include "keyboard/keymap.hpp"
+#include <QDate>
 #include <QFileInfo>
 #include <QList>
+#include <QMap>
 #include <QTextBoundaryFinder>
 #include <QVariantMap>
 #include <algorithm>
@@ -11,6 +13,7 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr int kScanOffset = 8;
+constexpr int kActivityWeeks = 27;
 
 QList<qsizetype> clusterStarts(const QString &text) {
   QList<qsizetype> starts;
@@ -63,7 +66,6 @@ void TypingController::loadCurriculum() {
   m_phasesFile.clear();
   m_lastResult.clear();
   m_lastPassed = false;
-
   const QString dir = u":/qt/qml/rawdogg/data/"_s;
   loadPhases(dir + u"np.toml"_s, dir + u"words_np.toml"_s);
   Q_EMIT progressChanged();
@@ -197,6 +199,69 @@ QStringList TypingController::clusterTyped() const {
   return out;
 }
 
+void TypingController::refreshActivity() {
+  const QMap<QDate, int> counts = m_store.dailyCounts();
+  const QDate today = QDate::currentDate();
+
+  m_practicedToday = counts.contains(today);
+
+  m_streak = 0;
+  QDate d = m_practicedToday ? today : today.addDays(-1);
+  while (counts.contains(d)) {
+    ++m_streak;
+    d = d.addDays(-1);
+  }
+
+  m_bestStreak = 0;
+  int run = 0;
+  QDate prev;
+  for (auto it = counts.constBegin(); it != counts.constEnd(); ++it) {
+    run = prev.isValid() && it.key() == prev.addDays(1) ? run + 1 : 1;
+    m_bestStreak = qMax(m_bestStreak, run);
+    prev = it.key();
+  }
+
+  const QDate start =
+      today.addDays(-(today.dayOfWeek() % 7) - (kActivityWeeks - 1) * 7);
+  const int total = kActivityWeeks * 7;
+
+  int maxCount = 0;
+  m_activityTotal = 0;
+  for (auto it = counts.constBegin(); it != counts.constEnd(); ++it)
+    m_activityTotal += it.value();
+  m_activeDays = 0;
+  for (int i = 0; i < total; ++i) {
+    const QDate day = start.addDays(i);
+    if (day > today)
+      break;
+    const int c = counts.value(day, 0);
+    maxCount = qMax(maxCount, c);
+    m_activityTotal += c;
+    if (c > 0)
+      ++m_activeDays;
+  }
+
+  m_activity.clear();
+  m_activity.reserve(total);
+  for (int i = 0; i < total; ++i) {
+    const QDate day = start.addDays(i);
+    const bool future = day > today;
+    const int c = future ? 0 : counts.value(day, 0);
+    int level = 0;
+    if (c > 0 && maxCount > 0)
+      level = qBound(
+          1,
+          qCeil(static_cast<double>(c) / static_cast<double>(maxCount) * 4.0),
+          4);
+    QVariantMap cell;
+    cell.insert(u"date"_s, day.toString(Qt::ISODate));
+    cell.insert(u"count"_s, c);
+    cell.insert(u"level"_s, level);
+    cell.insert(u"future"_s, future);
+    m_activity.append(cell);
+  }
+}
+
 void TypingController::refreshHistory() {
   m_wpmHistory = m_store.recentWpm(m_layout, 20, 0);
   std::reverse(m_wpmHistory.begin(), m_wpmHistory.end());
@@ -207,6 +272,7 @@ void TypingController::refreshHistory() {
   const QList<double> prevAcc = m_store.recentAcc(m_layout, 10, 10);
   m_accDelta = prevAcc.isEmpty() ? 0.0 : m_avgAcc - mean(prevAcc) * 100.0;
   m_dailyMinutes = m_store.todaySeconds() / 60.0;
+  refreshActivity();
   Q_EMIT historyChanged();
 }
 
@@ -308,7 +374,6 @@ void TypingController::keyPressed(int nativeScanCode, bool shift) {
   if (r == Session::Result::Ignored)
     return;
   m_missed = r == Session::Result::Miss;
-
   if (m_progress.active() && m_session.finished()) {
     m_lastWpm = m_session.wpm();
     const int phase = m_progress.current();

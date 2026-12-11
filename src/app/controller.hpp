@@ -1,5 +1,4 @@
 #pragma once
-
 #include "app/keyboardmodel.hpp"
 #include "storage/store.hpp"
 #include "typing/progress.hpp"
@@ -15,7 +14,6 @@
 class TypingController : public QObject {
   Q_OBJECT
   QML_ELEMENT
-
   Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY targetChanged)
   Q_PROPERTY(QString typed READ typed NOTIFY progressChanged)
   Q_PROPERTY(int nextKey READ nextKey NOTIFY progressChanged)
@@ -50,6 +48,12 @@ class TypingController : public QObject {
   Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY progressChanged)
   Q_PROPERTY(QList<double> wpmHistory READ wpmHistory NOTIFY historyChanged)
   Q_PROPERTY(QVariantMap result READ result NOTIFY lessonFinished)
+  Q_PROPERTY(int streak READ streak NOTIFY historyChanged)
+  Q_PROPERTY(int bestStreak READ bestStreak NOTIFY historyChanged)
+  Q_PROPERTY(bool practicedToday READ practicedToday NOTIFY historyChanged)
+  Q_PROPERTY(QVariantList activity READ activity NOTIFY historyChanged)
+  Q_PROPERTY(int activityTotal READ activityTotal NOTIFY historyChanged)
+  Q_PROPERTY(int activeDays READ activeDays NOTIFY historyChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
@@ -90,6 +94,12 @@ public:
   double dailyGoal() const { return m_dailyGoal; }
   QString lastResult() const { return m_lastResult; }
   bool lastPassed() const { return m_lastPassed; }
+  int streak() const { return m_streak; }
+  int bestStreak() const { return m_bestStreak; }
+  bool practicedToday() const { return m_practicedToday; }
+  QVariantList activity() const { return m_activity; }
+  int activityTotal() const { return m_activityTotal; }
+  int activeDays() const { return m_activeDays; }
   void setDailyGoal(double minutes);
   void setTarget(const QString &text);
 
@@ -114,20 +124,18 @@ private:
   void nextLesson();
   void loadCurriculum();
   void refreshHistory();
+  void refreshActivity();
   QString phaseKey() const;
 
   const QString m_layout = QStringLiteral("np");
   QString m_phasesFile;
-
   Session m_session;
   Progress m_progress;
   KeyboardModel m_keyModel;
   Store m_store;
-
   QStringList m_clusters;
   QList<int> m_clusterCps;
   QList<double> m_wpmHistory;
-
   double m_avgWpm = 0.0;
   double m_wpmDelta = 0.0;
   double m_avgAcc = 0.0;
@@ -138,7 +146,12 @@ private:
   bool m_missed = false;
   QString m_lastResult;
   bool m_lastPassed = false;
-
+  int m_streak = 0;
+  int m_bestStreak = 0;
+  bool m_practicedToday = false;
+  QVariantList m_activity;
+  int m_activityTotal = 0;
+  int m_activeDays = 0;
   QVariantMap buildResult(bool passed) const;
   QVariantMap m_result;
 };
