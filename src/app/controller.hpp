@@ -1,5 +1,8 @@
 #pragma once
+
 #include "app/keyboardmodel.hpp"
+#include "app/stripmodel.hpp"
+#include "app/typingmodel.hpp"
 #include "storage/store.hpp"
 #include "typing/progress.hpp"
 #include "typing/session.hpp"
@@ -14,29 +17,27 @@
 class TypingController : public QObject {
   Q_OBJECT
   QML_ELEMENT
+
   Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY targetChanged)
-  Q_PROPERTY(QString typed READ typed NOTIFY progressChanged)
-  Q_PROPERTY(int nextKey READ nextKey NOTIFY progressChanged)
-  Q_PROPERTY(bool nextShift READ nextShift NOTIFY progressChanged)
-  Q_PROPERTY(int errors READ errors NOTIFY progressChanged)
-  Q_PROPERTY(bool finished READ finished NOTIFY progressChanged)
-  Q_PROPERTY(bool typable READ typable NOTIFY progressChanged)
-  Q_PROPERTY(QString unreachable READ unreachable NOTIFY progressChanged)
+  Q_PROPERTY(QString typed READ typed NOTIFY typingChanged)
+  Q_PROPERTY(int nextKey READ nextKey NOTIFY typingChanged)
+  Q_PROPERTY(bool nextShift READ nextShift NOTIFY typingChanged)
+  Q_PROPERTY(int errors READ errors NOTIFY typingChanged)
+  Q_PROPERTY(bool finished READ finished NOTIFY typingChanged)
+  Q_PROPERTY(bool typable READ typable NOTIFY targetChanged)
+  Q_PROPERTY(QString unreachable READ unreachable NOTIFY targetChanged)
   Q_PROPERTY(QAbstractItemModel *keys READ keys CONSTANT)
-  Q_PROPERTY(QStringList clusters READ clusters NOTIFY progressChanged)
-  Q_PROPERTY(int clusterIndex READ clusterIndex NOTIFY progressChanged)
-  Q_PROPERTY(QList<int> clusterStates READ clusterStates NOTIFY progressChanged)
-  Q_PROPERTY(QStringList clusterTyped READ clusterTyped NOTIFY progressChanged)
-  Q_PROPERTY(bool missed READ missed NOTIFY progressChanged)
-  Q_PROPERTY(bool training READ training NOTIFY progressChanged)
-  Q_PROPERTY(QString phaseLabel READ phaseLabel NOTIFY progressChanged)
-  Q_PROPERTY(QString gateSummary READ gateSummary NOTIFY progressChanged)
-  Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY progressChanged)
-  Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY progressChanged)
-  Q_PROPERTY(
-      double targetWpm READ targetWpm WRITE setTargetWpm NOTIFY progressChanged)
-  Q_PROPERTY(QVariantList strip READ strip NOTIFY progressChanged)
-  Q_PROPERTY(double wpm READ wpm NOTIFY progressChanged)
+  Q_PROPERTY(QAbstractItemModel *words READ words CONSTANT)
+  Q_PROPERTY(QAbstractItemModel *strip READ strip CONSTANT)
+  Q_PROPERTY(bool missed READ missed NOTIFY typingChanged)
+  Q_PROPERTY(bool training READ training NOTIFY curriculumChanged)
+  Q_PROPERTY(QString phaseLabel READ phaseLabel NOTIFY curriculumChanged)
+  Q_PROPERTY(QString gateSummary READ gateSummary NOTIFY typingChanged)
+  Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY curriculumChanged)
+  Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY curriculumChanged)
+  Q_PROPERTY(double targetWpm READ targetWpm WRITE setTargetWpm NOTIFY
+                 targetWpmChanged)
+  Q_PROPERTY(double wpm READ wpm NOTIFY typingChanged)
   Q_PROPERTY(double avgWpm READ avgWpm NOTIFY historyChanged)
   Q_PROPERTY(double wpmDelta READ wpmDelta NOTIFY historyChanged)
   Q_PROPERTY(double avgAcc READ avgAcc NOTIFY historyChanged)
@@ -44,8 +45,8 @@ class TypingController : public QObject {
   Q_PROPERTY(double dailyMinutes READ dailyMinutes NOTIFY historyChanged)
   Q_PROPERTY(
       double dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY historyChanged)
-  Q_PROPERTY(QString lastResult READ lastResult NOTIFY progressChanged)
-  Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY progressChanged)
+  Q_PROPERTY(QString lastResult READ lastResult NOTIFY curriculumChanged)
+  Q_PROPERTY(bool lastPassed READ lastPassed NOTIFY curriculumChanged)
   Q_PROPERTY(QList<double> wpmHistory READ wpmHistory NOTIFY historyChanged)
   Q_PROPERTY(QVariantMap result READ result NOTIFY lessonFinished)
   Q_PROPERTY(int streak READ streak NOTIFY historyChanged)
@@ -68,12 +69,9 @@ public:
   bool typable() const { return m_session.typable(); }
   QString unreachable() const { return m_session.unreachable(); }
   QAbstractItemModel *keys() { return &m_keyModel; }
-  QStringList clusters() const { return m_clusters; }
-  QVariantList strip() const;
+  QAbstractItemModel *words() { return &m_typing; }
+  QAbstractItemModel *strip() { return &m_strip; }
   QVariantMap result() const { return m_result; }
-  int clusterIndex() const;
-  QStringList clusterTyped() const;
-  QList<int> clusterStates() const;
   bool missed() const { return m_missed; }
   bool training() const { return m_progress.active(); }
   QString phaseLabel() const { return m_progress.label(); }
@@ -114,27 +112,31 @@ public:
 Q_SIGNALS:
   void lessonFinished();
   void targetChanged();
-  void progressChanged();
+  void typingChanged();
+  void curriculumChanged();
+  void targetWpmChanged();
   void layoutError(const QString &message);
   void phasesError(const QString &message);
   void historyChanged();
 
 private:
   void rebuildClusters();
+  void refreshStrip();
   void nextLesson();
   void loadCurriculum();
   void refreshHistory();
   void refreshActivity();
   QString phaseKey() const;
+  QVariantMap buildResult(bool passed) const;
 
   const QString m_layout = QStringLiteral("np");
   QString m_phasesFile;
   Session m_session;
   Progress m_progress;
   KeyboardModel m_keyModel;
+  StripModel m_strip;
+  TypingModel m_typing;
   Store m_store;
-  QStringList m_clusters;
-  QList<int> m_clusterCps;
   QList<double> m_wpmHistory;
   double m_avgWpm = 0.0;
   double m_wpmDelta = 0.0;
@@ -152,6 +154,5 @@ private:
   QVariantList m_activity;
   int m_activityTotal = 0;
   int m_activeDays = 0;
-  QVariantMap buildResult(bool passed) const;
   QVariantMap m_result;
 };

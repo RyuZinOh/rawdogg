@@ -9,7 +9,7 @@
 class Progress {
 public:
   bool load(const QString &path, QString &error);
-  void setKeys(QList<KeyCap> keys) { m_keys = std::move(keys); }
+  void setKeys(QList<KeyCap> keys) { m_index.build(std::move(keys)); }
   void setTargetWpm(double wpm) {
     m_targetMs = 12000.0 / qBound(5.0, wpm, 150.0);
   }
@@ -77,7 +77,7 @@ private:
   double m_targetMs = 800.0;
   QList<Stage> m_stages;
   QList<Entry> m_flat;
-  QList<KeyCap> m_keys;
+  KeyIndex m_index;
   int m_cur = 0;
   bool m_complete = false;
 };

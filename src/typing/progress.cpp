@@ -1,6 +1,7 @@
 #include "typing/progress.hpp"
 #include <QFile>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QStringList>
 #include <cmath>
 
@@ -78,7 +79,7 @@ bool Progress::load(const QString &path, QString &error) {
   QList<Stage> stages;
   if (!loadPhasesFile(path, stages, error))
     return false;
-  if (!m_keys.isEmpty() && !checkPhases(stages, m_keys, error))
+  if (!m_index.empty() && !checkPhases(stages, m_index.keys(), error))
     return false;
   m_stages = std::move(stages);
   m_flat.clear();
@@ -106,19 +107,19 @@ QString Progress::label() const {
 
 QList<Progress::UnitView> Progress::units(const Session &s) const {
   QList<UnitView> out;
-  QList<char32_t> seen;
+  QSet<quint32> seen;
   for (int i = 0; i < m_flat.size(); ++i) {
     for (const char32_t ch : {m_flat[i].phase.first, m_flat[i].phase.second}) {
       if (seen.contains(ch))
         continue;
-      seen.append(ch);
+      seen.insert(ch);
       UnitView v;
       v.ch = ch;
       v.locked = i > m_cur;
       v.focus = i == m_cur;
       v.stage = m_flat[i].stage;
       v.stageName = m_stages[m_flat[i].stage].name;
-      if (const auto hit = findChar(m_keys, ch)) {
+      if (const auto hit = m_index.find(ch)) {
         const UnitStat st =
             s.stat(static_cast<int>(hit->key->evdev), hit->shift);
         v.tries = st.recentCount;
@@ -138,12 +139,12 @@ int Progress::focusEvdev(int which) const {
   if (!active())
     return -1;
   const Phase &p = m_flat[m_cur].phase;
-  const auto hit = findChar(m_keys, which == 0 ? p.first : p.second);
+  const auto hit = m_index.find(which == 0 ? p.first : p.second);
   return hit ? static_cast<int>(hit->key->evdev) : -1;
 }
 
 bool Progress::unitPassed(const Session &s, char32_t ch) const {
-  const auto hit = findChar(m_keys, ch);
+  const auto hit = m_index.find(ch);
   if (!hit)
     return false;
   const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
@@ -168,7 +169,7 @@ QString Progress::gateReason(const Session &s) const {
                                     : QList<char32_t>{p.first, p.second};
   QStringList issues;
   for (const char32_t ch : chars) {
-    const auto hit = findChar(m_keys, ch);
+    const auto hit = m_index.find(ch);
     if (!hit)
       continue;
     const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
@@ -200,7 +201,7 @@ QString Progress::summary(const Session &s) const {
   QStringList lines;
   for (const char32_t ch : chars) {
     UnitStat st;
-    if (const auto hit = findChar(m_keys, ch))
+    if (const auto hit = m_index.find(ch))
       st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
     const QString tries =
         u"%1/%2"_s.arg(QString::number(qMin(st.recentCount, kMinAttempts)),
@@ -230,10 +231,13 @@ void Progress::advance() {
 
 QList<char32_t> Progress::pool() const {
   QList<char32_t> out;
+  QSet<quint32> seen;
   for (int i = 0; i <= m_cur; ++i) {
     for (const char32_t ch : {m_flat[i].phase.first, m_flat[i].phase.second}) {
-      if (!out.contains(ch))
-        out.append(ch);
+      if (seen.contains(ch))
+        continue;
+      seen.insert(ch);
+      out.append(ch);
     }
   }
   return out;
@@ -296,7 +300,7 @@ bool Progress::loadWords(const QString &path, QString &error) {
 }
 
 double Progress::weight(const Session &s, char32_t ch) const {
-  const auto hit = findChar(m_keys, ch);
+  const auto hit = m_index.find(ch);
   if (!hit)
     return 1.0;
   const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
@@ -309,7 +313,7 @@ double Progress::weight(const Session &s, char32_t ch) const {
 }
 
 double Progress::need(const Session &s, char32_t ch) const {
-  const auto hit = findChar(m_keys, ch);
+  const auto hit = m_index.find(ch);
   if (!hit)
     return 1.0;
   const UnitStat st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);
@@ -325,7 +329,7 @@ double Progress::need(const Session &s, char32_t ch) const {
 double Progress::focusShare(const Session &s) const {
   const Phase &f = m_flat[m_cur].phase;
   auto attempts = [&](char32_t ch) -> double {
-    const auto hit = findChar(m_keys, ch);
+    const auto hit = m_index.find(ch);
     if (!hit)
       return 0.0;
     return s.stat(static_cast<int>(hit->key->evdev), hit->shift).attempts();
@@ -347,11 +351,12 @@ double Progress::focusShare(const Session &s) const {
 QStringList Progress::pickWords(const Session &s, const QList<char32_t> &units,
                                 int count, bool focusOnly, int minCandidates,
                                 QRandomGenerator &rng) const {
+  const QSet<quint32> allowed(units.cbegin(), units.cend());
   QList<const Word *> cand;
   for (const Word &w : m_words) {
     bool ok = true;
     for (const char32_t ch : w.cps) {
-      if (!units.contains(ch)) {
+      if (!allowed.contains(ch)) {
         ok = false;
         break;
       }
@@ -367,9 +372,11 @@ QStringList Progress::pickWords(const Session &s, const QList<char32_t> &units,
   }
   if (cand.isEmpty() || cand.size() < minCandidates)
     return {};
+
   const double shareFirst = focusOnly ? focusShare(s) : 0.5;
   const Phase &fp = m_flat[m_cur].phase;
   QList<double> weights;
+  weights.reserve(cand.size());
   for (const Word *w : cand) {
     double sum = 0.0;
     int nFirst = 0;
@@ -388,6 +395,7 @@ QStringList Progress::pickWords(const Session &s, const QList<char32_t> &units,
     }
     weights.append(base);
   }
+
   QList<double> live = weights;
   QStringList out;
   while (out.size() < count) {
@@ -408,6 +416,7 @@ QString Progress::lesson(const Session &s) const {
   QRandomGenerator &rng = *QRandomGenerator::global();
   const QList<char32_t> units = pool();
   const Phase &f = m_flat[m_cur].phase;
+
   QStringList words;
   if (m_complete) {
     words = pickWords(s, units, kWords, false, 1, rng);
@@ -417,8 +426,10 @@ QString Progress::lesson(const Session &s) const {
     if (words.isEmpty())
       words = pickWords(s, units, want / 2, false, 4, rng);
   }
+
   const int need = kWords - static_cast<int>(words.size());
   const double shareFirst = m_complete ? 0.5 : focusShare(s);
+
   QList<double> weights;
   for (const char32_t ch : units) {
     double w = weight(s, ch);
@@ -428,10 +439,12 @@ QString Progress::lesson(const Session &s) const {
       w = kFocusBoost * qMax(kFocusFloor, (1.0 - shareFirst) * 2.0);
     weights.append(w);
   }
+
   QList<char32_t> letters;
   for (const char32_t ch : units)
     if (QChar::isLetter(ch))
       letters.append(ch);
+
   for (int w = 0; w < need; ++w) {
     const int len = 2 + rng.bounded(3);
     QList<char32_t> word;
@@ -455,6 +468,7 @@ QString Progress::lesson(const Session &s) const {
     }
     words << toString(word);
   }
+
   for (int i = static_cast<int>(words.size()) - 1; i > 0; --i)
     words.swapItemsAt(i, rng.bounded(i + 1));
   return words.join(u' ');

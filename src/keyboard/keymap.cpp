@@ -97,3 +97,34 @@ std::optional<KeyHit> findChar(const QList<KeyCap> &keys, char32_t ch) {
       return KeyHit{&k, true};
   return std::nullopt;
 }
+
+void KeyIndex::build(QList<KeyCap> keys) {
+  m_keys = std::move(keys);
+  m_chars.clear();
+  m_evdev.clear();
+  m_chars.reserve(m_keys.size() * 2);
+  for (int i = 0; i < m_keys.size(); ++i) {
+    const KeyCap &k = m_keys[i];
+    if (k.base != 0 && !m_chars.contains(k.base))
+      m_chars.insert(k.base, Slot{i, false});
+    if (!m_evdev.contains(static_cast<int>(k.evdev)))
+      m_evdev.insert(static_cast<int>(k.evdev), i);
+  }
+  for (int i = 0; i < m_keys.size(); ++i) {
+    const KeyCap &k = m_keys[i];
+    if (k.shifted != 0 && !m_chars.contains(k.shifted))
+      m_chars.insert(k.shifted, Slot{i, true});
+  }
+}
+
+std::optional<KeyHit> KeyIndex::find(char32_t ch) const {
+  const auto it = m_chars.constFind(ch);
+  if (it == m_chars.cend())
+    return std::nullopt;
+  return KeyHit{&m_keys[it.value().index], it.value().shift};
+}
+
+const KeyCap *KeyIndex::byEvdev(int evdev) const {
+  const auto it = m_evdev.constFind(evdev);
+  return it == m_evdev.cend() ? nullptr : &m_keys[it.value()];
+}

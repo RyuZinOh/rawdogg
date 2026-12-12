@@ -6,39 +6,13 @@ Item {
     id: root
 
     required property TypingController engine
-
-    readonly property var groups: {
-        const out = [];
-        const s = engine.strip;
-        for (let i = 0; i < s.length; ++i) {
-            if (out.length === 0 || out[out.length - 1].stage !== s[i].stage)
-                out.push({
-                    stage: s[i].stage,
-                    name: s[i].stageName,
-                    items: []
-                });
-            out[out.length - 1].items.push(s[i]);
-        }
-        return out.filter(g => g.items.some(u => !u.locked));
-    }
-
     property Item tipChip: null
-    property var tipInfo: null
     property bool tipShown: false
 
     implicitHeight: flow.implicitHeight
 
     function showTip(chip) {
         hideTimer.stop();
-        tipInfo = {
-            label: chip.modelData.label,
-            locked: chip.locked,
-            passed: chip.passed,
-            focused: chip.focused,
-            tries: chip.modelData.tries,
-            acc: chip.modelData.acc,
-            wpm: chip.modelData.wpm
-        };
         tipChip = chip;
         tipShown = true;
     }
@@ -65,18 +39,21 @@ Item {
         spacing: Theme.sp8
 
         Repeater {
-            model: root.groups
+            model: root.engine.strip
 
             delegate: Column {
                 id: grp
 
-                required property var modelData
-                readonly property bool hasFocus: modelData.items.some(u => u.focus)
+                required property string stageName
+                required property QtObject units
+                required property bool shown
+                required property bool hasFocus
 
+                visible: shown
                 spacing: Theme.sp2
 
                 Text {
-                    text: grp.modelData.name.charAt(0).toUpperCase() + grp.modelData.name.slice(1)
+                    text: grp.stageName.charAt(0).toUpperCase() + grp.stageName.slice(1)
                     color: grp.hasFocus ? Theme.onSurfaceColor : Theme.onSurfaceVariantColor
                     font.pixelSize: Theme.ui(14)
                 }
@@ -87,18 +64,21 @@ Item {
                     height: 36
 
                     Repeater {
-                        model: grp.modelData.items
+                        model: grp.units
 
                         delegate: Rectangle {
                             id: chip
 
-                            required property var modelData
+                            required property string label
+                            required property bool locked
+                            required property bool passed
+                            required property bool focused
+                            required property int tries
+                            required property real acc
+                            required property real wpm
 
-                            readonly property real ratio: modelData.tries === 0 ? 0 : Math.min(1, modelData.wpm / Math.max(1, root.engine.targetWpm))
-                            readonly property real strength: modelData.tries === 0 ? 0 : 0.12 + 0.88 * ratio
-                            readonly property bool passed: modelData.passed
-                            readonly property bool locked: modelData.locked
-                            readonly property bool focused: modelData.focus
+                            readonly property real ratio: tries === 0 ? 0 : Math.min(1, wpm / Math.max(1, root.engine.targetWpm))
+                            readonly property real strength: tries === 0 ? 0 : 0.12 + 0.88 * ratio
                             readonly property bool hovered: chipHover.hovered
 
                             y: (36 - height) / 2
@@ -110,9 +90,6 @@ Item {
                             border.color: focused ? Theme.primary : locked ? Qt.alpha(Theme.outlineVariant, 0.5) : Theme.outlineVariant
 
                             onHoveredChanged: hovered ? root.showTip(chip) : root.hideTip(chip)
-                            onModelDataChanged: if (hovered)
-                                root.showTip(chip)
-                            Component.onDestruction: root.hideTip(chip)
 
                             Behavior on width {
                                 NumberAnimation {
@@ -133,7 +110,7 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: chip.modelData.label
+                                text: chip.label
                                 color: chip.locked ? Theme.outline : chip.passed ? Theme.onPrimaryContainerColor : chip.strength > 0.6 ? Theme.onPrimaryColor : Theme.onSurfaceColor
                                 opacity: chip.locked ? 0.6 : 1
                                 font.pixelSize: Math.round(chip.height * 0.54)
@@ -150,7 +127,7 @@ Item {
         parent: Window.contentItem
         anchors.fill: parent
         z: 1000
-        active: root.tipInfo !== null
+        active: root.tipChip !== null
         visible: root.visible
 
         sourceComponent: Component {
@@ -186,11 +163,17 @@ Item {
                 Rectangle {
                     id: tip
 
-                    readonly property var d: root.tipInfo
+                    readonly property Item c: root.tipChip
+                    readonly property string label: c ? c.label : ""
+                    readonly property bool locked: c ? c.locked : false
+                    readonly property bool passed: c ? c.passed : false
+                    readonly property bool focused: c ? c.focused : false
+                    readonly property int tries: c ? c.tries : 0
+                    readonly property real acc: c ? c.acc : 0
+                    readonly property real wpm: c ? c.wpm : 0
                     readonly property real wantW: tipCol.implicitWidth + Theme.sp3 * 2
                     readonly property real wantH: tipCol.implicitHeight + Theme.sp2 * 2
                     readonly property bool flipUp: ov.ay + ov.ch + 8 + wantH > ov.height - 8
-
                     property real enter: root.tipShown ? 1 : 0
 
                     width: wantW
@@ -254,43 +237,43 @@ Item {
                             spacing: Theme.sp2
 
                             Text {
-                                text: tip.d.label
+                                text: tip.label
                                 color: Theme.onSurfaceColor
                                 font.pixelSize: Theme.ui(16)
                             }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: tip.d.locked ? "LOCKED" : tip.d.passed ? "PASSED" : tip.d.focused ? "TRAINING" : ""
-                                color: tip.d.passed ? Theme.primary : Theme.onSurfaceVariantColor
+                                text: tip.locked ? "LOCKED" : tip.passed ? "PASSED" : tip.focused ? "TRAINING" : ""
+                                color: tip.passed ? Theme.primary : Theme.onSurfaceVariantColor
                                 font.pixelSize: Theme.ui(12)
                                 visible: text !== ""
                             }
                         }
 
                         Text {
-                            visible: !tip.d.locked
-                            text: tip.d.tries === 0 ? "No attempts yet" : "Tries  " + tip.d.tries
+                            visible: !tip.locked
+                            text: tip.tries === 0 ? "No attempts yet" : "Tries  " + tip.tries
                             color: Theme.onSurfaceVariantColor
                             font.pixelSize: Theme.ui(14)
                         }
 
                         Text {
-                            visible: !tip.d.locked && tip.d.tries > 0
-                            text: "Accuracy  " + Math.round(tip.d.acc * 100) + "%"
-                            color: tip.d.acc < 0.95 ? Theme.error : Theme.onSurfaceVariantColor
+                            visible: !tip.locked && tip.tries > 0
+                            text: "Accuracy  " + Math.round(tip.acc * 100) + "%"
+                            color: tip.acc < 0.95 ? Theme.error : Theme.onSurfaceVariantColor
                             font.pixelSize: Theme.ui(14)
                         }
 
                         Text {
-                            visible: !tip.d.locked && tip.d.tries > 0
-                            text: "Speed  " + Math.round(tip.d.wpm) + " / " + Math.round(root.engine.targetWpm) + " wpm"
-                            color: tip.d.wpm >= root.engine.targetWpm ? Theme.primary : Theme.onSurfaceVariantColor
+                            visible: !tip.locked && tip.tries > 0
+                            text: "Speed  " + Math.round(tip.wpm) + " / " + Math.round(root.engine.targetWpm) + " wpm"
+                            color: tip.wpm >= root.engine.targetWpm ? Theme.primary : Theme.onSurfaceVariantColor
                             font.pixelSize: Theme.ui(14)
                         }
 
                         Text {
-                            visible: tip.d.locked
+                            visible: tip.locked
                             text: "Pass earlier phases to unlock"
                             color: Theme.onSurfaceVariantColor
                             font.pixelSize: Theme.ui(14)

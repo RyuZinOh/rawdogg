@@ -7,7 +7,7 @@ constexpr int kEvdevBackspace = 14;
 } // namespace
 
 void Session::setKeys(QList<KeyCap> keys) {
-  m_keys = std::move(keys);
+  m_index.build(std::move(keys));
   validate();
   updateNext();
 }
@@ -24,10 +24,10 @@ void Session::setTarget(const QString &text) {
 
 void Session::validate() {
   m_unreachable.clear();
-  if (m_keys.isEmpty())
+  if (m_index.empty())
     return;
   for (const char32_t ch : m_target) {
-    if (ch == U' ' || findChar(m_keys, ch))
+    if (ch == U' ' || m_index.find(ch))
       continue;
     const QString s = QString::fromUcs4(&ch, 1);
     if (!m_unreachable.contains(s))
@@ -50,10 +50,10 @@ void Session::restart() {
 char32_t Session::charFor(int evdev, bool shift) const {
   if (evdev == kEvdevSpace)
     return U' ';
-  for (const KeyCap &k : m_keys)
-    if (static_cast<int>(k.evdev) == evdev)
-      return shift ? k.shifted : k.base;
-  return 0;
+  const KeyCap *k = m_index.byEvdev(evdev);
+  if (!k)
+    return 0;
+  return shift ? k->shifted : k->base;
 }
 
 Session::Result Session::press(int evdev, bool shift) {
@@ -124,6 +124,7 @@ Session::Result Session::eraseWord() {
   updateNext();
   return Result::Back;
 }
+
 void Session::updateNext() {
   m_nextKey = -1;
   m_nextShift = false;
@@ -134,7 +135,7 @@ void Session::updateNext() {
     m_nextKey = kEvdevSpace;
     return;
   }
-  if (const auto hit = findChar(m_keys, want)) {
+  if (const auto hit = m_index.find(want)) {
     m_nextKey = static_cast<int>(hit->key->evdev);
     m_nextShift = hit->shift;
   }

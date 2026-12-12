@@ -33,6 +33,9 @@ public:
   bool finished() const { return m_pos >= m_target.size(); }
   size_t pos() const { return m_pos; }
   bool wrongAt(size_t i) const { return i < m_wrong.size() && m_wrong[i]; }
+  char32_t typedAt(size_t i) const {
+    return i < m_typed.size() ? m_typed[i] : 0;
+  }
   bool typable() const { return m_unreachable.isEmpty(); }
   const QString &unreachable() const { return m_unreachable; }
   const QHash<int, UnitStat> &stats() const { return m_stats; }
@@ -70,7 +73,7 @@ private:
   void updateNext();
   void validate();
 
-  QList<KeyCap> m_keys;
+  KeyIndex m_index;
   std::u32string m_target;
   QString m_targetText;
   std::u32string m_typed;

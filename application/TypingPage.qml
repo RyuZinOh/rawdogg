@@ -4,51 +4,22 @@ import rawdogg
 
 Item {
     id: root
+
     required property TypingController engine
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 4)))
 
     Item {
         id: card
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        readonly property var typedAs: root.engine.clusterTyped
+
         readonly property real footerHeight: 30
-        readonly property int idx: root.engine.clusterIndex
-        readonly property int count: root.engine.clusters.length
-        readonly property var marks: root.engine.clusterStates
-        property var words: []
         property Item currentItem: null
         property bool caretReady: false
 
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         implicitHeight: root.fontSize * 3.2 + footerHeight
         height: implicitHeight
-
-        function rebuild() {
-            const c = root.engine.clusters;
-            const out = [];
-            let cur = [];
-            let start = 0;
-            for (let i = 0; i < c.length; ++i) {
-                cur.push({
-                    text: c[i],
-                    gi: i,
-                    w0: start,
-                    w1: 0
-                });
-                if (c[i] === " " || i === c.length - 1) {
-                    for (const it of cur)
-                        it.w1 = i;
-                    out.push({
-                        first: start,
-                        items: cur
-                    });
-                    cur = [];
-                    start = i + 1;
-                }
-            }
-            words = out;
-        }
 
         function placeCaret() {
             if (!currentItem)
@@ -61,17 +32,10 @@ Item {
         }
 
         onCurrentItemChanged: placeCaret()
-        Component.onCompleted: rebuild()
-
-        Connections {
-            target: root.engine
-            function onTargetChanged() {
-                card.rebuild();
-            }
-        }
 
         Item {
             id: stage
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -84,37 +48,41 @@ Item {
                 onPositioningComplete: card.placeCaret()
 
                 Repeater {
-                    model: card.words
+                    model: root.engine.words
+
                     delegate: Row {
                         id: wordRow
-                        required property var modelData
+
+                        required property QtObject items
 
                         Repeater {
-                            model: wordRow.modelData.items
+                            model: wordRow.items
+
                             delegate: Text {
                                 id: cl
-                                required property var modelData
-                                readonly property int gi: modelData.gi
-                                readonly property int st: card.marks[gi] || 0
-                                readonly property string shownAs: card.typedAs[gi] || ""
-                                readonly property bool inWord: card.idx >= modelData.w0 && card.idx <= modelData.w1
-                                readonly property bool isCurrent: gi === card.idx
 
-                                text: st === 2 && shownAs !== "" ? shownAs : modelData.text
+                                required property string glyph
+                                required property int mark
+                                required property string shownAs
+                                required property bool isCurrent
+                                required property bool inWord
+
+                                text: mark === 2 && shownAs !== "" ? shownAs : glyph
                                 width: Math.max(tmOrig.advanceWidth, tm.advanceWidth) > 0 ? Math.max(tmOrig.advanceWidth, tm.advanceWidth) : Math.round(root.fontSize * 0.28)
                                 height: Math.round(root.fontSize * 1.3)
                                 font.pixelSize: root.fontSize
-                                color: st === 2 ? Theme.error : st === 1 ? Theme.primary : inWord ? Theme.onSurfaceVariantColor : Theme.outline
+                                color: mark === 2 ? Theme.error : mark === 1 ? Theme.primary : inWord ? Theme.onSurfaceVariantColor : Theme.outline
 
                                 TextMetrics {
                                     id: tm
                                     font: cl.font
                                     text: cl.text
                                 }
+
                                 TextMetrics {
                                     id: tmOrig
                                     font: cl.font
-                                    text: cl.modelData.text
+                                    text: cl.glyph
                                 }
 
                                 Behavior on color {
@@ -140,7 +108,7 @@ Item {
                 radius: width / 2
                 height: Math.round(root.fontSize * 1.0)
                 color: Theme.primary
-                visible: card.currentItem !== null && card.idx < card.count
+                visible: card.currentItem !== null
 
                 Behavior on x {
                     enabled: card.caretReady
@@ -150,6 +118,7 @@ Item {
                         epsilon: 0.25
                     }
                 }
+
                 Behavior on y {
                     enabled: card.caretReady
                     SpringAnimation {

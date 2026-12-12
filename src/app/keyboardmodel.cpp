@@ -74,8 +74,15 @@ void KeyboardModel::setKeys(const QList<KeyCap> &keys) {
 }
 
 void KeyboardModel::setStats(const QHash<int, UnitStat> &stats) {
-  m_stats = stats;
-  if (m_keys.isEmpty())
-    return;
-  Q_EMIT dataChanged(index(0), index(rowCount() - 1), {HitsRole, MissesRole});
+  const QHash<int, UnitStat> old = std::exchange(m_stats, stats);
+  for (int i = 0; i < m_keys.size(); ++i) {
+    const int e = static_cast<int>(m_keys[i].evdev);
+    const int a = unitKey(e, false);
+    const int b = unitKey(e, true);
+    if (old.value(a).hits != stats.value(a).hits ||
+        old.value(a).misses != stats.value(a).misses ||
+        old.value(b).hits != stats.value(b).hits ||
+        old.value(b).misses != stats.value(b).misses)
+      Q_EMIT dataChanged(index(i), index(i), {HitsRole, MissesRole});
+  }
 }
