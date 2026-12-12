@@ -163,8 +163,11 @@ QString Progress::gateReason(const Session &s) const {
   if (!active())
     return QString();
   const Phase &p = m_flat[m_cur].phase;
+  const QList<char32_t> chars = p.first == p.second
+                                    ? QList<char32_t>{p.first}
+                                    : QList<char32_t>{p.first, p.second};
   QStringList issues;
-  for (const char32_t ch : {p.first, p.second}) {
+  for (const char32_t ch : chars) {
     const auto hit = findChar(m_keys, ch);
     if (!hit)
       continue;
@@ -191,8 +194,11 @@ QString Progress::summary(const Session &s) const {
   if (!active())
     return QString();
   const Phase &p = m_flat[m_cur].phase;
+  const QList<char32_t> chars = p.first == p.second
+                                    ? QList<char32_t>{p.first}
+                                    : QList<char32_t>{p.first, p.second};
   QStringList lines;
-  for (const char32_t ch : {p.first, p.second}) {
+  for (const char32_t ch : chars) {
     UnitStat st;
     if (const auto hit = findChar(m_keys, ch))
       st = s.stat(static_cast<int>(hit->key->evdev), hit->shift);

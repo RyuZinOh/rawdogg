@@ -206,11 +206,9 @@ void TypingController::refreshActivity() {
   m_practicedToday = counts.contains(today);
 
   m_streak = 0;
-  QDate d = m_practicedToday ? today : today.addDays(-1);
-  while (counts.contains(d)) {
+  for (QDate d = m_practicedToday ? today : today.addDays(-1);
+       counts.contains(d); d = d.addDays(-1))
     ++m_streak;
-    d = d.addDays(-1);
-  }
 
   m_bestStreak = 0;
   int run = 0;
@@ -221,20 +219,20 @@ void TypingController::refreshActivity() {
     prev = it.key();
   }
 
+  const int total = kActivityWeeks * 7;
   const QDate start =
       today.addDays(-(today.dayOfWeek() % 7) - (kActivityWeeks - 1) * 7);
-  const int total = kActivityWeeks * 7;
 
+  QList<int> window(total, 0);
   int maxCount = 0;
   m_activityTotal = 0;
-  for (auto it = counts.constBegin(); it != counts.constEnd(); ++it)
-    m_activityTotal += it.value();
   m_activeDays = 0;
   for (int i = 0; i < total; ++i) {
     const QDate day = start.addDays(i);
     if (day > today)
       break;
     const int c = counts.value(day, 0);
+    window[i] = c;
     maxCount = qMax(maxCount, c);
     m_activityTotal += c;
     if (c > 0)
@@ -245,19 +243,17 @@ void TypingController::refreshActivity() {
   m_activity.reserve(total);
   for (int i = 0; i < total; ++i) {
     const QDate day = start.addDays(i);
-    const bool future = day > today;
-    const int c = future ? 0 : counts.value(day, 0);
-    int level = 0;
-    if (c > 0 && maxCount > 0)
-      level = qBound(
-          1,
-          qCeil(static_cast<double>(c) / static_cast<double>(maxCount) * 4.0),
-          4);
+    const int c = window[i];
+    const int level =
+        c > 0 && maxCount > 0
+            ? qBound(1, qCeil(double(c) / double(maxCount) * 4.0), 4)
+            : 0;
+
     QVariantMap cell;
     cell.insert(u"date"_s, day.toString(Qt::ISODate));
     cell.insert(u"count"_s, c);
     cell.insert(u"level"_s, level);
-    cell.insert(u"future"_s, future);
+    cell.insert(u"future"_s, day > today);
     m_activity.append(cell);
   }
 }

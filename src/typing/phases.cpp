@@ -107,7 +107,6 @@ bool readPhases(Reader &r, QList<Phase> &out) {
       return true;
     if (!r.eat(u'['))
       return r.fail(u"expected '[' to start a phase"_s);
-
     QList<QString> items;
     for (;;) {
       r.skip();
@@ -124,16 +123,18 @@ bool readPhases(Reader &r, QList<Phase> &out) {
         return r.fail(u"expected ',' or ']' in phase"_s);
       break;
     }
-
-    if (items.size() != 2)
-      return r.fail(
-          u"a phase needs exactly 2 units, got %1"_s.arg(items.size()));
-
+    if (items.isEmpty() || items.size() > 2)
+      return r.fail(u"a phase needs 1 or 2 units, got %1"_s.arg(items.size()));
     Phase p;
-    if (!readUnit(r, items[0], p.first) || !readUnit(r, items[1], p.second))
+    if (!readUnit(r, items[0], p.first))
       return false;
+    if (items.size() == 2) {
+      if (!readUnit(r, items[1], p.second))
+        return false;
+    } else {
+      p.second = p.first;
+    }
     out.append(p);
-
     r.skip();
     r.take(u',');
   }
