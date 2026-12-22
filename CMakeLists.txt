@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28...4.0)
 
-project(rawdogg VERSION 0.0.1 LANGUAGES CXX)
+project(rawdogg VERSION 0.0.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
