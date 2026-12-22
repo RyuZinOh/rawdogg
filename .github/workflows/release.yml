@@ -1,0 +1,39 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm base-devel git cmake ninja qt6-base qt6-declarative libxkbcommon
+
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+
+      - name: Package
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          install -Dm755 build/rawdogg staging/usr/bin/rawdogg
+          strip staging/usr/bin/rawdogg
+          install -Dm644 rawdogg.desktop staging/usr/share/applications/rawdogg.desktop
+          install -Dm644 LICENSE staging/usr/share/licenses/rawdogg-bin/LICENSE
+          tar czf "rawdogg-bin-$VER-x86_64.tar.gz" -C staging usr
+          sha256sum "rawdogg-bin-$VER-x86_64.tar.gz" > "rawdogg-bin-$VER-x86_64.tar.gz.sha256"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            rawdogg-bin-*-x86_64.tar.gz
+            rawdogg-bin-*-x86_64.tar.gz.sha256
