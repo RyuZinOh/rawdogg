@@ -8,6 +8,7 @@
 
 struct ClusterCell {
   QString glyph;
+  QString partial;
   int start = 0;
   int count = 0;
   int mark = 0;
@@ -25,6 +26,7 @@ public:
     ShownAsRole,
     CurrentRole,
     InWordRole,
+    PartialRole,
   };
 
   explicit WordModel(QObject *parent = nullptr);
@@ -36,7 +38,8 @@ public:
   void append(const ClusterCell &cell) { m_cells.append(cell); }
   int size() const { return static_cast<int>(m_cells.size()); }
   const ClusterCell &cell(int row) const { return m_cells.at(row); }
-  void update(int row, int mark, const QString &shownAs, bool current);
+  void update(int row, int mark, const QString &shownAs, const QString &partial,
+              bool current);
   void setActive(bool on);
 
 private:

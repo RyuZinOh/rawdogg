@@ -4,17 +4,14 @@ import rawdogg
 
 Item {
     id: root
-
     required property TypingController engine
     readonly property int fontSize: Math.round(Math.max(36, Math.min(60, height / 4)))
 
     Item {
         id: card
-
         readonly property real footerHeight: 30
-        property Item currentItem: null
+        property var currentItem: null
         property bool caretReady: false
-
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -25,17 +22,15 @@ Item {
             if (!currentItem)
                 return;
             const p = currentItem.mapToItem(stage, 0, 0);
-            caret.x = p.x - 1;
+            caret.x = p.x - 1 + currentItem.width * currentItem.partial.length / currentItem.glyph.length;
             caret.y = p.y + (currentItem.height - caret.height) / 2;
             if (!caretReady)
                 Qt.callLater(() => card.caretReady = true);
         }
-
         onCurrentItemChanged: placeCaret()
 
         Item {
             id: stage
-
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -49,24 +44,22 @@ Item {
 
                 Repeater {
                     model: root.engine.words
-
                     delegate: Row {
                         id: wordRow
-
                         required property QtObject items
 
                         Repeater {
                             model: wordRow.items
-
                             delegate: Text {
                                 id: cl
-
                                 required property string glyph
                                 required property int mark
                                 required property string shownAs
+                                required property string partial
                                 required property bool isCurrent
                                 required property bool inWord
-
+                                // font.family: "Noto Sans Devanagari"
+                                // font.hintingPreference: Font.PreferNoHinting
                                 text: mark === 2 && shownAs !== "" ? shownAs : glyph
                                 width: Math.max(tmOrig.advanceWidth, tm.advanceWidth) > 0 ? Math.max(tmOrig.advanceWidth, tm.advanceWidth) : Math.round(root.fontSize * 0.28)
                                 height: Math.round(root.fontSize * 1.3)
@@ -78,19 +71,26 @@ Item {
                                     font: cl.font
                                     text: cl.text
                                 }
-
                                 TextMetrics {
                                     id: tmOrig
                                     font: cl.font
                                     text: cl.glyph
                                 }
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Theme.durFast
-                                    }
+                                TextMetrics {
+                                    id: tmPart
+                                    font: cl.font
+                                    text: cl.partial
+                                }
+                                Text {
+                                    visible: cl.partial !== "" && cl.mark !== 2
+                                    text: cl.partial
+                                    font: cl.font
+                                    color: Theme.primary
+                                    x: cl.glyph.includes("\u093F") && !cl.partial.includes("\u093F") ? tmOrig.advanceWidth - tmPart.advanceWidth : 0
                                 }
 
+                                onPartialChanged: if (isCurrent)
+                                    card.placeCaret()
                                 onIsCurrentChanged: if (isCurrent)
                                     card.currentItem = cl
                                 Component.onCompleted: if (isCurrent)
@@ -118,7 +118,6 @@ Item {
                         epsilon: 0.25
                     }
                 }
-
                 Behavior on y {
                     enabled: card.caretReady
                     SpringAnimation {

@@ -25,6 +25,8 @@ QVariant WordModel::data(const QModelIndex &index, int role) const {
     return c.current;
   case InWordRole:
     return m_active;
+  case PartialRole:
+    return c.partial;
   default:
     return QVariant();
   }
@@ -34,12 +36,12 @@ QHash<int, QByteArray> WordModel::roleNames() const {
   return {
       {GlyphRole, "glyph"},     {MarkRole, "mark"},
       {ShownAsRole, "shownAs"}, {CurrentRole, "isCurrent"},
-      {InWordRole, "inWord"},
+      {InWordRole, "inWord"},   {PartialRole, "partial"},
   };
 }
 
 void WordModel::update(int row, int mark, const QString &shownAs,
-                       bool current) {
+                       const QString &partial, bool current) {
   ClusterCell &c = m_cells[row];
   QList<int> roles;
   if (c.mark != mark) {
@@ -53,6 +55,10 @@ void WordModel::update(int row, int mark, const QString &shownAs,
   if (c.current != current) {
     c.current = current;
     roles << CurrentRole;
+  }
+  if (c.partial != partial) {
+    c.partial = partial;
+    roles << PartialRole;
   }
   if (!roles.isEmpty())
     Q_EMIT dataChanged(index(row), index(row), roles);
@@ -161,7 +167,13 @@ void TypingModel::refresh(int i, const Session &s) {
     }
   }
 
-  word->update(loc.local, wrong ? 2 : (pos >= e ? 1 : 0), shown, i == m_cursor);
+  QString partial;
+  if (!wrong && pos > b && pos < e)
+    partial =
+        QString::fromStdU32String(c.glyph.toStdU32String().substr(0, pos - b));
+
+  word->update(loc.local, wrong ? 2 : (pos >= e ? 1 : 0), shown, partial,
+               i == m_cursor);
 }
 
 void TypingModel::sync(const Session &s) {
