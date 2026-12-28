@@ -1,5 +1,4 @@
 #pragma once
-
 #include "app/keyboardmodel.hpp"
 #include "app/stripmodel.hpp"
 #include "app/typingmodel.hpp"
@@ -9,7 +8,6 @@
 #include <QList>
 #include <QObject>
 #include <QString>
-#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQmlIntegration>
@@ -17,7 +15,6 @@
 class TypingController : public QObject {
   Q_OBJECT
   QML_ELEMENT
-
   Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY targetChanged)
   Q_PROPERTY(QString typed READ typed NOTIFY typingChanged)
   Q_PROPERTY(int nextKey READ nextKey NOTIFY typingChanged)
@@ -32,6 +29,8 @@ class TypingController : public QObject {
   Q_PROPERTY(bool missed READ missed NOTIFY typingChanged)
   Q_PROPERTY(bool training READ training NOTIFY curriculumChanged)
   Q_PROPERTY(QString phaseLabel READ phaseLabel NOTIFY curriculumChanged)
+  Q_PROPERTY(int phaseCount READ phaseCount NOTIFY curriculumChanged)
+  Q_PROPERTY(int passedCount READ passedCount NOTIFY curriculumChanged)
   Q_PROPERTY(QString gateSummary READ gateSummary NOTIFY typingChanged)
   Q_PROPERTY(int focusKey1 READ focusKey1 NOTIFY curriculumChanged)
   Q_PROPERTY(int focusKey2 READ focusKey2 NOTIFY curriculumChanged)
@@ -58,6 +57,7 @@ class TypingController : public QObject {
 
 public:
   explicit TypingController(QObject *parent = nullptr);
+  ~TypingController() override;
 
   QList<double> wpmHistory() const { return m_wpmHistory; }
   QString target() const { return m_session.target(); }
@@ -75,11 +75,12 @@ public:
   bool missed() const { return m_missed; }
   bool training() const { return m_progress.active(); }
   QString phaseLabel() const { return m_progress.label(); }
+  int phaseCount() const { return m_progress.phaseCount(); }
+  int passedCount() const { return m_progress.passedCount(); }
   QString gateSummary() const { return m_progress.summary(m_session); }
   int focusKey1() const { return m_progress.focusEvdev(0); }
   int focusKey2() const { return m_progress.focusEvdev(1); }
   double targetWpm() const { return m_progress.targetWpm(); }
-  void setTargetWpm(double wpm);
   double wpm() const {
     const double w = m_session.wpm();
     return w > 0.0 ? w : m_lastWpm;
@@ -98,6 +99,8 @@ public:
   QVariantList activity() const { return m_activity; }
   int activityTotal() const { return m_activityTotal; }
   int activeDays() const { return m_activeDays; }
+
+  void setTargetWpm(double wpm);
   void setDailyGoal(double minutes);
   void setTarget(const QString &text);
 
@@ -126,7 +129,11 @@ private:
   void loadCurriculum();
   void refreshHistory();
   void refreshActivity();
+  void finishLesson();
+  void loadPassed();
+  void savePassed(int phase);
   QString phaseKey() const;
+  QString passedKey(int phase) const;
   QVariantMap buildResult(bool passed) const;
 
   const QString m_layout = QStringLiteral("np");
