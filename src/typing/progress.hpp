@@ -1,4 +1,5 @@
 #pragma once
+
 #include "keyboard/keymap.hpp"
 #include "typing/phases.hpp"
 #include "typing/session.hpp"
@@ -6,7 +7,6 @@
 #include <QRandomGenerator>
 #include <QString>
 #include <QStringList>
-#include <optional>
 
 class Progress {
 public:
@@ -64,20 +64,22 @@ private:
     QList<char32_t> cps;
   };
 
-  std::optional<UnitStat> unitStat(const Session &s, char32_t ch) const;
-  bool unitPassed(const Session &s, char32_t ch) const;
-  double weight(const Session &s, char32_t ch) const;
-  double need(const Session &s, char32_t ch) const;
+  UnitStat statFor(const Session &s, char32_t ch) const;
+  bool isPassed(const UnitStat &st) const;
+  double weight(const UnitStat &st) const;
+  double need(const UnitStat &st) const;
   double focusShare(const Session &s) const;
   QList<char32_t> focusUnits() const;
-  QList<char32_t> pool() const;
-  QStringList pickWords(const Session &s, const QList<char32_t> &units,
+  QStringList pickWords(const Session &s, const QList<char32_t> &pool,
                         int count, bool focusOnly, int minCandidates,
-                        QRandomGenerator &rng) const;
+                        double shareFirst, QRandomGenerator &rng) const;
 
   QList<Word> m_words;
   QList<Stage> m_stages;
   QList<Entry> m_flat;
+  QList<char32_t> m_units;
+  QList<int> m_owner;
+  QList<int> m_poolEnd;
   QList<int> m_passed;
   KeyIndex m_index;
   double m_targetMs = 800.0;
