@@ -152,7 +152,7 @@ Window {
         onFreestyle: wipe.go("freestyle")
         onStatistics: wipe.go("statistics")
         onSettings: wipe.go("settings")
-        onQuit: Qt.quit()
+        onQuit: exitDialog.open()
     }
 
     Loader {
@@ -199,7 +199,13 @@ Window {
         }
         onCancelled: win.restoreFocus()
     }
-
+    ExitDialog {
+        id: exitDialog
+        anchors.fill: parent
+        z: 2500
+        onConfirmed: Qt.quit()
+        onCancelled: menu.forceActiveFocus()
+    }
     SlashWipe {
         id: wipe
 

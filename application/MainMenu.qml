@@ -5,7 +5,6 @@ import rawdogg
 
 FocusScope {
     id: root
-
     property int current: 0
     property bool locked: false
     readonly property real fs: Math.min(height * 0.065, width * 0.04)
@@ -32,7 +31,6 @@ FocusScope {
             num: "५"
         }
     ]
-
     signal training
     signal freestyle
     signal statistics
@@ -78,7 +76,6 @@ FocusScope {
         property color base: Theme.level0
         property color accent: Theme.primary
         fragmentShader: "qrc:/qt/qml/rawdogg/shaders/menu.frag.qsb"
-
         Behavior on sel {
             NumberAnimation {
                 duration: Theme.durSlow
@@ -88,11 +85,12 @@ FocusScope {
     }
 
     Emblem {
-        width: Math.min(root.height * 0.55, root.width * 0.28)
+        width: Math.min(root.height * 0.95, root.width * 0.5)
         height: width
-        x: root.width * 0.8 - width / 2
-        anchors.verticalCenter: parent.verticalCenter
+        x: root.width - width * 0.8
+        y: root.height - height * 0.66
         shape: root.current
+        count: root.items.length
     }
 
     Text {
@@ -118,14 +116,12 @@ FocusScope {
             width: parent.width
             height: root.rowH * 0.86
             preferredRendererType: Shape.CurveRenderer
-
             Behavior on y {
                 NumberAnimation {
                     duration: Theme.durMed
                     easing.type: Easing.OutBack
                 }
             }
-
             ShapePath {
                 strokeWidth: -1
                 fillColor: Theme.primary
@@ -139,12 +135,10 @@ FocusScope {
             model: root.items
             delegate: Item {
                 id: entry
-
                 required property var modelData
                 required property int index
                 readonly property bool on: root.current === index
                 readonly property color ink: on ? Theme.onPrimaryColor : Theme.onSurfaceColor
-
                 y: index * root.rowH
                 width: parent.width
                 height: root.rowH * 0.86
@@ -153,14 +147,12 @@ FocusScope {
                     x: entry.on ? root.fs * 0.6 : root.fs * 0.2
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: root.fs * 0.5
-
                     Behavior on x {
                         NumberAnimation {
                             duration: Theme.durMed
                             easing.type: Easing.OutCubic
                         }
                     }
-
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: entry.modelData.num
@@ -168,7 +160,6 @@ FocusScope {
                         opacity: 0.6
                         font.pixelSize: root.fs * 0.55
                     }
-
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: entry.modelData.label
