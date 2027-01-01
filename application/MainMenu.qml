@@ -10,45 +10,34 @@ FocusScope {
     property bool locked: false
     readonly property real fs: Math.min(height * 0.065, width * 0.04)
     readonly property real rowH: fs * 1.7
-
     readonly property var items: [
         {
             label: "Training",
-            glyph: "क",
-            num: "१",
-            ready: true
+            num: "१"
         },
         {
             label: "Freestyle",
-            glyph: "ख",
-            num: "२",
-            ready: true
+            num: "२"
         },
         {
             label: "Statistics",
-            glyph: "ग",
-            num: "३",
-            ready: true
+            num: "३"
         },
         {
             label: "Settings",
-            glyph: "घ",
-            num: "४",
-            ready: true
+            num: "४"
         },
         {
             label: "Exit",
-            glyph: "ङ",
-            num: "५",
-            ready: true
+            num: "५"
         }
     ]
 
     signal training
-    signal statistics
-    signal quit
-    signal settings
     signal freestyle
+    signal statistics
+    signal settings
+    signal quit
 
     function activate() {
         if (locked)
@@ -56,20 +45,19 @@ FocusScope {
         const label = items[current].label;
         if (label === "Training")
             training();
+        else if (label === "Freestyle")
+            freestyle();
         else if (label === "Statistics")
             statistics();
         else if (label === "Settings")
             settings();
-        else if (label === "Freestyle")
-            freestyle();
         else if (label === "Exit")
             quit();
     }
+
     function move(d) {
         current = (current + d + items.length) % items.length;
     }
-
-    onCurrentChanged: glyphAnim.restart()
 
     Keys.onPressed: e => {
         e.accepted = true;
@@ -99,34 +87,12 @@ FocusScope {
         }
     }
 
-    Text {
-        id: big
+    Emblem {
+        width: Math.min(root.height * 0.55, root.width * 0.28)
+        height: width
         x: root.width * 0.8 - width / 2
         anchors.verticalCenter: parent.verticalCenter
-        text: root.items[root.current].glyph
-        color: Theme.onPrimaryColor
-        renderType: Text.QtRendering
-        font.pixelSize: root.height * 0.5
-        font.weight: Font.Black
-
-        ParallelAnimation {
-            id: glyphAnim
-            NumberAnimation {
-                target: big
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Theme.durSlow
-            }
-            NumberAnimation {
-                target: big
-                property: "scale"
-                from: 0.9
-                to: 1
-                duration: Theme.durSlow
-                easing.type: Easing.OutBack
-            }
-        }
+        shape: root.current
     }
 
     Text {
@@ -173,6 +139,7 @@ FocusScope {
             model: root.items
             delegate: Item {
                 id: entry
+
                 required property var modelData
                 required property int index
                 readonly property bool on: root.current === index
@@ -210,15 +177,6 @@ FocusScope {
                         font.pixelSize: root.fs
                         font.weight: entry.on ? Font.Black : Font.Medium
                         font.italic: entry.on
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: !entry.modelData.ready
-                        text: "soon"
-                        color: entry.ink
-                        opacity: 0.6
-                        font.pixelSize: root.fs * 0.35
                     }
                 }
 
