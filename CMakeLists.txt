@@ -12,7 +12,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick Sql)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick Sql ShaderTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 
@@ -42,6 +42,10 @@ qt_add_qml_module(rawdogg
     RESOURCES
         data/np.toml
         data/words_np.toml
+)
+qt_add_shaders(rawdogg "menu_shaders"
+    PREFIX "/qt/qml/rawdogg"
+    FILES shaders/menu.frag
 )
 
 target_include_directories(rawdogg PRIVATE

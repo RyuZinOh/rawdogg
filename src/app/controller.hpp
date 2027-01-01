@@ -54,11 +54,15 @@ class TypingController : public QObject {
   Q_PROPERTY(QVariantList activity READ activity NOTIFY historyChanged)
   Q_PROPERTY(int activityTotal READ activityTotal NOTIFY historyChanged)
   Q_PROPERTY(int activeDays READ activeDays NOTIFY historyChanged)
+  Q_PROPERTY(bool showKeyboard READ showKeyboard WRITE setShowKeyboard NOTIFY
+                 showKeyboardChanged)
 
 public:
   explicit TypingController(QObject *parent = nullptr);
   ~TypingController() override;
 
+  bool showKeyboard() const { return m_showKeyboard; }
+  void setShowKeyboard(bool on);
   QList<double> wpmHistory() const { return m_wpmHistory; }
   QString target() const { return m_session.target(); }
   QString typed() const { return m_session.typed(); }
@@ -111,8 +115,10 @@ public:
   Q_INVOKABLE void restart();
   Q_INVOKABLE void resetProgress();
   Q_INVOKABLE void eraseWord();
+  Q_INVOKABLE QString charFor(int nativeScanCode, bool shift) const;
 
 Q_SIGNALS:
+  void showKeyboardChanged();
   void lessonFinished();
   void targetChanged();
   void typingChanged();
@@ -137,6 +143,7 @@ private:
   QVariantMap buildResult(bool passed) const;
 
   const QString m_layout = QStringLiteral("np");
+  bool m_showKeyboard = true;
   QString m_phasesFile;
   Session m_session;
   Progress m_progress;

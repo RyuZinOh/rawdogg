@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import rawdogg
 
-Rectangle {
+Item {
     id: root
+
     required property TypingController engine
     property real unit: 40
     property var pressed: ({})
@@ -11,7 +13,13 @@ Rectangle {
     property real homeY: 0
     property real offX: 0
     property real offY: 0
+    property int combo: 0
+    property int best: 0
+    property int seen: 0
+    property bool free: false
+    readonly property real header: free ? 0 : 28
     readonly property real pad: Theme.sp4
+    readonly property real notch: 28
     readonly property var rowOffset: [0, 1.5, 1.75, 2.25]
     readonly property var specials: [
         {
@@ -119,18 +127,59 @@ Rectangle {
     signal moved(real dx, real dy)
 
     implicitWidth: 15 * unit - 4 + pad * 2
-    implicitHeight: 5 * unit - 4 + pad * 2
+    implicitHeight: 5 * unit - 4 + pad * 2 + header
     x: homeX + offX
     y: homeY + offY
-    radius: Theme.radiusLg
-    color: Theme.surfaceContainerLowest
-    border.width: 1
-    border.color: Theme.outlineVariant
+    transform: Translate {
+        id: jolt
+    }
 
     function reset() {
         offX = 0;
         offY = 0;
         moved(0, 0);
+    }
+
+    Component.onCompleted: seen = engine.typed.length
+
+    Connections {
+        target: root.engine
+        function onTypingChanged() {
+            const n = root.engine.typed.length;
+            if (n > root.seen) {
+                if (root.engine.missed) {
+                    root.combo = 0;
+                    shake.restart();
+                } else {
+                    root.combo += 1;
+                    root.best = Math.max(root.best, root.combo);
+                    comboPop.restart();
+                }
+            }
+            root.seen = n;
+        }
+    }
+
+    SequentialAnimation {
+        id: shake
+        NumberAnimation {
+            target: jolt
+            property: "x"
+            to: -9
+            duration: 40
+        }
+        NumberAnimation {
+            target: jolt
+            property: "x"
+            to: 7
+            duration: 60
+        }
+        NumberAnimation {
+            target: jolt
+            property: "x"
+            to: 0
+            duration: 60
+        }
     }
 
     DragHandler {
@@ -139,7 +188,6 @@ Rectangle {
         cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property real startX: 0
         property real startY: 0
-
         onActiveChanged: {
             if (active) {
                 startX = root.offX;
@@ -160,15 +208,71 @@ Rectangle {
         onDoubleTapped: root.reset()
     }
 
+    Shape {
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillColor: Theme.primaryContainer
+            PathPolyline {
+                path: [Qt.point(-10, 24), Qt.point(root.width + 8, -6), Qt.point(root.width - 6, root.height + 8), Qt.point(16, root.height + 2), Qt.point(-10, 24)]
+            }
+        }
+
+        ShapePath {
+            strokeWidth: 2
+            strokeColor: Theme.primary
+            fillColor: Theme.surfaceContainerLowest
+            PathPolyline {
+                path: [Qt.point(root.notch, 0), Qt.point(root.width, 0), Qt.point(root.width, root.height - root.notch), Qt.point(root.width - root.notch, root.height), Qt.point(0, root.height), Qt.point(0, root.notch), Qt.point(root.notch, 0)]
+            }
+        }
+    }
+
+    Text {
+        x: root.notch + Theme.sp2
+        y: Theme.sp2
+        visible: !root.free
+        text: "BEST  " + root.best
+        color: Theme.onSurfaceVariantColor
+        font.pixelSize: Theme.ui(11)
+        font.weight: Font.Black
+        font.italic: true
+    }
+
+    Text {
+        id: comboText
+        anchors.right: parent.right
+        anchors.rightMargin: root.pad
+        y: Theme.sp1
+        visible: !root.free
+        text: "COMBO ×" + root.combo
+        color: root.combo >= 10 ? Theme.primary : Theme.onSurfaceVariantColor
+        transformOrigin: Item.Right
+        font.pixelSize: Theme.ui(18)
+        font.weight: Font.Black
+        font.italic: true
+
+        NumberAnimation {
+            id: comboPop
+            target: comboText
+            property: "scale"
+            from: 1.35
+            to: 1
+            duration: Theme.durMed
+            easing.type: Easing.OutBack
+        }
+    }
+
     Item {
         x: root.pad
-        y: root.pad
+        y: root.pad + root.header
 
         Repeater {
             model: root.engine.keys
-
-            delegate: Rectangle {
+            delegate: KeyFace {
                 id: cap
+
                 required property string name
                 required property int row
                 required property int col
@@ -178,60 +282,23 @@ Rectangle {
                 required property int hits
                 required property int misses
 
-                readonly property bool isNext: evdev === root.engine.nextKey
-                readonly property bool isDown: !!root.pressed[evdev]
-                readonly property bool bad: root.engine.missed
-                readonly property bool lit: isDown || isNext
+                readonly property bool isNext: !root.free && evdev === root.engine.nextKey
+                readonly property bool bad: !root.free && root.engine.missed
+                readonly property real missRate: !root.free && hits + misses >= 5 ? misses / (hits + misses) : 0
+                readonly property bool lit: down || isNext
                 readonly property bool homeMark: evdev === 33 || evdev === 36
                 readonly property bool longBase: base.length > 1 && base.charCodeAt(0) < 0x900
                 readonly property bool longShifted: shifted.length > 1 && shifted.charCodeAt(0) < 0x900
-                readonly property real missRate: hits + misses >= 5 ? misses / (hits + misses) : 0
                 readonly property color errTint: Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, Math.min(0.9, missRate * 1.5))
-                readonly property color fill: isDown ? (bad ? Theme.errorContainer : Theme.primary) : isNext ? (bad ? Theme.errorContainer : Theme.primaryContainer) : Qt.tint(Theme.level2, errTint)
-                readonly property color fg: bad ? Theme.onErrorContainerColor : (isDown ? Theme.onPrimaryColor : Theme.onPrimaryContainerColor)
-                property real pressScale: isDown ? 0.9 : 1
-                property real flash: 0
+                readonly property color fg: bad ? Theme.onErrorContainerColor : Theme.onPrimaryColor
 
                 x: (root.rowOffset[row] + col) * root.unit
                 y: row * root.unit
                 width: (name === "BKSL" ? 1.5 : 1) * root.unit - 4
                 height: root.unit - 4
-                radius: Theme.keyRadius
-                scale: pressScale
-                color: fill
-
-                onIsDownChanged: if (isDown)
-                    flashAnim.restart()
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Theme.durFast
-                    }
-                }
-                Behavior on pressScale {
-                    SpringAnimation {
-                        spring: 4
-                        damping: 0.3
-                        epsilon: 0.001
-                    }
-                }
-
-                NumberAnimation {
-                    id: flashAnim
-                    target: cap
-                    property: "flash"
-                    from: 1
-                    to: 0
-                    duration: 220
-                    easing.type: Easing.OutCubic
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: Qt.alpha(Theme.onSurfaceColor, 0.35)
-                    opacity: cap.flash
-                }
+                down: !!root.pressed[evdev]
+                target: isNext
+                fill: lit ? (bad ? Theme.errorContainer : Theme.primary) : Qt.tint(Theme.level3, errTint)
 
                 Rectangle {
                     visible: cap.homeMark
@@ -240,29 +307,29 @@ Rectangle {
                     anchors.bottomMargin: 3
                     width: Math.round(root.unit * 0.25)
                     height: 2
-                    radius: 1
-                    color: cap.lit ? cap.fg : Theme.onSurfaceVariantColor
-                    opacity: 0.6
+                    color: cap.lit ? cap.fg : Theme.primary
                 }
 
                 Text {
                     anchors.left: parent.left
                     anchors.top: parent.top
-                    anchors.margins: 5
+                    anchors.leftMargin: 7
+                    anchors.topMargin: 2
                     text: cap.shifted
                     color: cap.lit ? cap.fg : Theme.onSurfaceVariantColor
-                    opacity: cap.isNext && !cap.isDown && !root.engine.nextShift ? 0.55 : 1
+                    opacity: cap.isNext && !cap.down && !root.engine.nextShift ? 0.55 : 1
                     font.bold: cap.isNext && root.engine.nextShift
-                    font.pixelSize: Math.round(root.unit * (cap.longShifted ? 0.16 : 0.3))
+                    font.pixelSize: Math.round(root.unit * (cap.longShifted ? 0.16 : 0.26))
                 }
 
                 Text {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 5
+                    anchors.rightMargin: 6
+                    anchors.bottomMargin: 2
                     text: cap.base
                     color: cap.lit ? cap.fg : Theme.onSurfaceColor
-                    opacity: cap.isNext && !cap.isDown && root.engine.nextShift ? 0.55 : 1
+                    opacity: cap.isNext && !cap.down && root.engine.nextShift ? 0.55 : 1
                     font.bold: cap.isNext && !root.engine.nextShift
                     font.pixelSize: Math.round(root.unit * (cap.longBase ? 0.2 : 0.3))
                 }
@@ -271,16 +338,16 @@ Rectangle {
 
         Repeater {
             model: root.specials
-
             delegate: SpecialKey {
                 required property var modelData
+
                 unit: root.unit
                 gx: modelData.gx
                 gy: modelData.gy
                 gw: modelData.gw
                 label: modelData.label
                 down: !!root.pressed[modelData.code]
-                active: modelData.shift === true ? root.engine.nextShift : modelData.code === root.engine.nextKey
+                active: !root.free && (modelData.shift === true ? root.engine.nextShift : modelData.code === root.engine.nextKey)
             }
         }
     }

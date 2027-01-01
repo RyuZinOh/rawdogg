@@ -12,9 +12,16 @@ Window {
 
     property var down: ({})
     property bool showResult: false
+    property string page: "menu"
     readonly property real pad: Theme.sp8
-    readonly property real barHeight: 60
     readonly property int keyUnit: Math.floor(Math.max(20, Math.min(Theme.maxKeySize, (width - pad * 2) / 15)))
+
+    function restoreFocus() {
+        if (page === "freestyle")
+            (freeLoader.item as Item).forceActiveFocus();
+        else
+            gameKeys.forceActiveFocus();
+    }
 
     TypingController {
         id: ctl
@@ -25,23 +32,23 @@ Window {
     }
 
     Item {
+        id: gameKeys
         anchors.fill: parent
-        focus: true
-
         Keys.onPressed: e => {
             e.accepted = true;
-            if (e.isAutoRepeat)
+            if (e.isAutoRepeat || wipe.running)
                 return;
+            if (e.key === Qt.Key_Escape) {
+                win.down = ({});
+                confirm.open();
+                return;
+            }
             const d = Object.assign({}, win.down);
             d[e.nativeScanCode - 8] = true;
             win.down = d;
             if (win.showResult) {
-                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Escape || e.key === Qt.Key_Tab)
+                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Tab)
                     win.showResult = false;
-                return;
-            }
-            if (e.key === Qt.Key_Escape) {
-                ctl.restart();
                 return;
             }
             if (e.key === Qt.Key_Backspace && (e.modifiers & Qt.ControlModifier)) {
@@ -52,7 +59,6 @@ Window {
                 return;
             ctl.keyPressed(e.nativeScanCode, (e.modifiers & Qt.ShiftModifier) !== 0);
         }
-
         Keys.onReleased: e => {
             e.accepted = true;
             if (e.isAutoRepeat)
@@ -65,7 +71,6 @@ Window {
 
     Component {
         id: typingPage
-
         TypingPage {
             engine: ctl
         }
@@ -73,51 +78,153 @@ Window {
 
     Component {
         id: resultPage
-
         ResultPage {
             engine: ctl
             onNext: win.showResult = false
         }
     }
 
-    KeyStrip {
-        id: strip
-        engine: ctl
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-        anchors.topMargin: Theme.sp6
+    Item {
+        anchors.fill: parent
+        visible: win.page === "training"
+
+        KeyStrip {
+            id: strip
+            engine: ctl
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: win.pad
+            anchors.rightMargin: win.pad
+            anchors.topMargin: Theme.sp6
+        }
+
+        Loader {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: strip.bottom
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: win.pad
+            anchors.rightMargin: win.pad
+            anchors.topMargin: Theme.sp5
+            anchors.bottomMargin: Theme.sp5 + (win.showResult || !ctl.showKeyboard ? 0 : kb.height + Theme.sp4)
+            sourceComponent: win.showResult ? resultPage : typingPage
+        }
+
+        KeyboardView {
+            id: kb
+            engine: ctl
+            unit: win.keyUnit
+            pressed: win.down
+            visible: !win.showResult && ctl.showKeyboard
+            homeX: (win.width - width) / 2
+            homeY: win.height - Theme.sp5 - height
+        }
+
+        BackButton {
+            readonly property bool shown: win.showResult || ctl.typed.length === 0
+
+            x: win.pad
+            y: win.height - height - Theme.sp5
+            opacity: shown ? 1 : 0
+            visible: opacity > 0.01
+            enabled: shown
+            onClicked: {
+                win.down = ({});
+                confirm.open();
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.durMed
+                }
+            }
+        }
+    }
+
+    MainMenu {
+        id: menu
+        anchors.fill: parent
+        visible: win.page === "menu"
+        locked: wipe.running
+        Component.onCompleted: forceActiveFocus()
+        onTraining: wipe.go("training")
+        onFreestyle: wipe.go("freestyle")
+        onStatistics: wipe.go("statistics")
+        onSettings: wipe.go("settings")
+        onQuit: Qt.quit()
     }
 
     Loader {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: strip.bottom
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: win.pad
-        anchors.rightMargin: win.pad
-        anchors.topMargin: Theme.sp5
-        anchors.bottomMargin: Theme.sp5 + win.barHeight + (win.showResult ? 0 : kb.height + Theme.sp4)
-        sourceComponent: win.showResult ? resultPage : typingPage
+        id: freeLoader
+        anchors.fill: parent
+        active: win.page === "freestyle"
+        sourceComponent: FreestylePage {
+            engine: ctl
+            keyUnit: win.keyUnit
+            locked: wipe.running
+            onBack: confirm.open()
+        }
+        onLoaded: (item as Item).forceActiveFocus()
     }
 
-    KeyboardView {
-        id: kb
-        engine: ctl
-        unit: win.keyUnit
-        pressed: win.down
-        visible: !win.showResult
-        homeX: (win.width - width) / 2
-        homeY: win.height - win.barHeight - Theme.sp5 - height
+    Loader {
+        anchors.fill: parent
+        active: win.page === "statistics"
+        sourceComponent: StatsPage {
+            engine: ctl
+            onBack: wipe.go("menu")
+        }
+        onLoaded: (item as Item).forceActiveFocus()
     }
 
-    Bar {
-        engine: ctl
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: win.barHeight
+    Loader {
+        anchors.fill: parent
+        active: win.page === "settings"
+        sourceComponent: SettingsPage {
+            engine: ctl
+            onBack: wipe.go("menu")
+        }
+        onLoaded: (item as Item).forceActiveFocus()
+    }
+
+    ConfirmDialog {
+        id: confirm
+        anchors.fill: parent
+        z: 2000
+        title: win.page === "freestyle" ? "LEAVE FREESTYLE?" : "LEAVE TRAINING?"
+        onConfirmed: {
+            win.restoreFocus();
+            wipe.go("menu");
+        }
+        onCancelled: win.restoreFocus()
+    }
+
+    SlashWipe {
+        id: wipe
+
+        property string target
+
+        function go(name) {
+            if (running)
+                return;
+            target = name;
+            play();
+        }
+
+        anchors.fill: parent
+        z: 3000
+        onCovered: {
+            if (win.page === "training") {
+                ctl.restart();
+                win.showResult = false;
+                win.down = ({});
+            }
+            win.page = target;
+            if (target === "training")
+                gameKeys.forceActiveFocus();
+            else if (target === "menu")
+                menu.forceActiveFocus();
+        }
     }
 }

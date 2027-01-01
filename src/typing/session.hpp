@@ -65,11 +65,11 @@ public:
     return std::max(0.0, 1.0 - static_cast<double>(m_errors) /
                                    static_cast<double>(m_target.size()));
   }
+  char32_t charFor(int evdev, bool shift) const;
 
 private:
   std::vector<Sample> m_trace;
   std::vector<int> m_chars;
-  char32_t charFor(int evdev, bool shift) const;
   void updateNext();
   void validate();
 

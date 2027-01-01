@@ -48,6 +48,7 @@ QVariantMap unitMap(const Progress::UnitView &v) {
 TypingController::TypingController(QObject *parent)
     : QObject(parent), m_keyModel(this), m_strip(this), m_typing(this) {
   m_store.open();
+  m_showKeyboard = m_store.loadInt(u"showKeyboard"_s, 1) != 0;
   m_progress.setTargetWpm(m_store.loadInt(u"targetWpm"_s, 15));
   m_dailyGoal = m_store.loadInt(u"dailyGoal"_s, 10);
 }
@@ -57,6 +58,13 @@ TypingController::~TypingController() {
     m_store.saveStats(m_layout, m_session.stats());
 }
 
+void TypingController::setShowKeyboard(bool on) {
+  if (m_showKeyboard == on)
+    return;
+  m_showKeyboard = on;
+  m_store.saveInt(u"showKeyboard"_s, on ? 1 : 0);
+  Q_EMIT showKeyboardChanged();
+}
 void TypingController::start() {
   QList<KeyCap> keys;
   QString err;
@@ -374,4 +382,9 @@ void TypingController::setDailyGoal(double minutes) {
   m_dailyGoal = qBound(1.0, minutes, 240.0);
   m_store.saveInt(u"dailyGoal"_s, qRound(m_dailyGoal));
   Q_EMIT historyChanged();
+}
+
+QString TypingController::charFor(int nativeScanCode, bool shift) const {
+  const char32_t ch = m_session.charFor(nativeScanCode - kScanOffset, shift);
+  return ch == 0 ? QString() : QString::fromUcs4(&ch, 1);
 }
