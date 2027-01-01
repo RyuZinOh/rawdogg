@@ -17,7 +17,6 @@ Item {
     readonly property real reach: dialSize / 2 - inner
     property real grow
 
-    signal next
 
     NumberAnimation on grow {
         from: 0
@@ -218,24 +217,16 @@ Item {
 
     Item {
         id: button
-        property real pop: area.containsMouse ? 1 : 0
 
         width: 220
         height: 110
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        scale: 1 + pop * 0.08
 
-        Behavior on pop {
-            NumberAnimation {
-                duration: Theme.durMed
-                easing.type: Easing.OutBack
-            }
-        }
 
         Burst {
             tint: Theme.primaryContainer
-            rotation: 7 + button.pop * 8
+            rotation: 7
             scale: 1.12
         }
 
@@ -253,13 +244,6 @@ Item {
             font.italic: true
         }
 
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.next()
-        }
     }
 
     component Burst: Shape {

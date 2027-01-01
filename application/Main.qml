@@ -36,9 +36,15 @@ Window {
         anchors.fill: parent
         Keys.onPressed: e => {
             e.accepted = true;
-            if (e.isAutoRepeat || wipe.running)
+            const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
+            const arrow = e.key === Qt.Key_Left || e.key === Qt.Key_Right;
+            if (wipe.running || (e.isAutoRepeat && !(ctrl && arrow)))
                 return;
             if (e.key === Qt.Key_Escape) {
+                if (strip.picked) {
+                    strip.picked = null;
+                    return;
+                }
                 win.down = ({});
                 confirm.open();
                 return;
@@ -46,17 +52,29 @@ Window {
             const d = Object.assign({}, win.down);
             d[e.nativeScanCode - 8] = true;
             win.down = d;
+            if (ctrl && arrow) {
+                strip.step(e.key === Qt.Key_Left ? -1 : 1);
+                return;
+            }
             if (win.showResult) {
                 if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Tab)
                     win.showResult = false;
                 return;
             }
-            if (e.key === Qt.Key_Backspace && (e.modifiers & Qt.ControlModifier)) {
+            if (e.key === Qt.Key_Backspace && ctrl) {
+                strip.picked = null;
                 ctl.eraseWord();
                 return;
             }
             if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                 return;
+            if (e.key === Qt.Key_Control || e.key === Qt.Key_Shift)
+                return;
+            strip.picked = null;
+            if (e.key === Qt.Key_Tab) {
+                ctl.restart();
+                return;
+            }
             ctl.keyPressed(e.nativeScanCode, (e.modifiers & Qt.ShiftModifier) !== 0);
         }
         Keys.onReleased: e => {
@@ -80,7 +98,6 @@ Window {
         id: resultPage
         ResultPage {
             engine: ctl
-            onNext: win.showResult = false
         }
     }
 
@@ -129,10 +146,6 @@ Window {
             opacity: shown ? 1 : 0
             visible: opacity > 0.01
             enabled: shown
-            onClicked: {
-                win.down = ({});
-                confirm.open();
-            }
 
             Behavior on opacity {
                 NumberAnimation {

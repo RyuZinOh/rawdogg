@@ -11,8 +11,6 @@ Item {
     property var pressed: ({})
     property real homeX: 0
     property real homeY: 0
-    property real offX: 0
-    property real offY: 0
     property int combo: 0
     property int best: 0
     property int seen: 0
@@ -124,21 +122,15 @@ Item {
         }
     ]
 
-    signal moved(real dx, real dy)
 
     implicitWidth: 15 * unit - 4 + pad * 2
     implicitHeight: 5 * unit - 4 + pad * 2 + header
-    x: homeX + offX
-    y: homeY + offY
+    x: homeX
+    y: homeY
     transform: Translate {
         id: jolt
     }
 
-    function reset() {
-        offX = 0;
-        offY = 0;
-        moved(0, 0);
-    }
 
     Component.onCompleted: seen = engine.typed.length
 
@@ -182,31 +174,7 @@ Item {
         }
     }
 
-    DragHandler {
-        id: drag
-        target: null
-        cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        property real startX: 0
-        property real startY: 0
-        onActiveChanged: {
-            if (active) {
-                startX = root.offX;
-                startY = root.offY;
-            } else {
-                root.moved(root.offX, root.offY);
-            }
-        }
-        onTranslationChanged: {
-            const p = root.parent;
-            root.offX = Math.max(-root.homeX, Math.min(startX + translation.x, p.width - root.width - root.homeX));
-            root.offY = Math.max(-root.homeY, Math.min(startY + translation.y, p.height - root.height - root.homeY));
-        }
-    }
 
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        onDoubleTapped: root.reset()
-    }
 
     Shape {
         preferredRendererType: Shape.CurveRenderer

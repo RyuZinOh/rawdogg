@@ -57,11 +57,6 @@ FocusScope {
         opacity: 0.88 * root.enter
     }
 
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-    }
-
     Item {
         anchors.centerIn: parent
         width: root.width * 1.2
@@ -122,7 +117,7 @@ FocusScope {
                     }
 
                     Text {
-                        text: root.choice === 0 ? "one more round?" : "फेरि भेटौँला · see you again"
+                        text: root.choice === 0 ? "one more round?" : "फेरि भेटौँला | see you again"
                         color: Theme.onPrimaryColor
                         opacity: 0.75
                         font.pixelSize: Theme.ui(16)
@@ -130,53 +125,53 @@ FocusScope {
                         font.letterSpacing: 2
                     }
 
-                    Row {
-                        spacing: Theme.sp8
+                    Item {
+                        id: options
+                        readonly property real optionWidth: 150
+                        readonly property real gap: Theme.sp8
+                        width: optionWidth * 2 + gap
+                        height: 56
+
+                        Rectangle {
+                            id: plate
+                            x: root.choice * (options.optionWidth + options.gap)
+                            width: options.optionWidth
+                            height: options.height
+                            color: Theme.onPrimaryColor
+                            transform: Shear {
+                                xAngle: -16
+                                origin.y: plate.height / 2
+                            }
+                            Behavior on x {
+                                enabled: root.shown
+                                NumberAnimation {
+                                    duration: Theme.durSlow
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
 
                         Repeater {
                             model: ["STAY", "EXIT"]
-                            delegate: Item {
-                                id: option
+                            delegate: Text {
                                 required property string modelData
                                 required property int index
-                                readonly property bool on: root.choice === index
-                                width: 150
-                                height: 56
-
-                                Rectangle {
-                                    id: plate
-                                    width: option.on ? parent.width : 0
-                                    height: parent.height
-                                    color: Theme.onPrimaryColor
-                                    transform: Shear {
-                                        xAngle: -16
-                                        origin.y: plate.height / 2
+                                x: index * (options.optionWidth + options.gap)
+                                width: options.optionWidth
+                                height: options.height
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: modelData
+                                color: root.choice === index ? Theme.primary : Theme.onPrimaryColor
+                                renderType: Text.QtRendering
+                                font.pixelSize: Theme.ui(22)
+                                font.weight: Font.Black
+                                font.italic: true
+                                font.letterSpacing: 3
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.durMed
                                     }
-                                    Behavior on width {
-                                        NumberAnimation {
-                                            duration: Theme.durMed
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: option.modelData
-                                    color: option.on ? Theme.primary : Theme.onPrimaryColor
-                                    font.pixelSize: Theme.ui(22)
-                                    font.weight: Font.Black
-                                    font.italic: true
-                                    font.letterSpacing: 3
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    enabled: root.shown
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: root.choice = option.index
-                                    onClicked: root.pick(option.index)
                                 }
                             }
                         }

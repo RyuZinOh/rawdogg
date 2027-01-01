@@ -62,8 +62,6 @@ FocusScope {
             return name;
         }
 
-        signal picked(int v)
-        signal entered
 
         height: 190
         radius: Theme.radiusLg
@@ -81,10 +79,6 @@ FocusScope {
             }
         }
 
-        HoverHandler {
-            onHoveredChanged: if (hovered)
-                dial.entered()
-        }
 
         Text {
             x: Theme.sp6
@@ -160,16 +154,6 @@ FocusScope {
                 }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                function pick(px) {
-                    const i = Math.ceil(px / width * dial.count);
-                    dial.picked(Math.max(1, Math.min(dial.count, i)) * 5);
-                }
-                onPressed: e => pick(e.x)
-                onPositionChanged: e => pick(e.x)
-            }
         }
     }
 
@@ -221,8 +205,6 @@ FocusScope {
                     name: "Legend"
                 }
             ]
-            onEntered: root.row = 0
-            onPicked: v => root.setSpeed(v)
         }
 
         Dial {
@@ -254,8 +236,6 @@ FocusScope {
                     name: "Obsessed"
                 }
             ]
-            onEntered: root.row = 1
-            onPicked: v => root.setGoal(v)
         }
         Rectangle {
             width: parent.width
@@ -297,16 +277,7 @@ FocusScope {
                 }
             }
 
-            HoverHandler {
-                onHoveredChanged: if (hovered)
-                    root.row = 2
-            }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.engine.showKeyboard = !root.engine.showKeyboard
-            }
         }
 
         Column {
@@ -344,6 +315,5 @@ FocusScope {
     BackButton {
         x: root.width * 0.08
         y: root.height * 0.86
-        onClicked: root.back()
     }
 }

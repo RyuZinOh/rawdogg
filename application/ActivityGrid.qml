@@ -12,11 +12,6 @@ Item {
     property int activeDays: 0
     property int bestStreak: 0
     property int streak: 0
-    property int hoverIndex: -1
-    property Item hoverItem: null
-    property var tipData: null
-    property real tipX: 0
-    property real tipY: 0
 
     readonly property int weeks: Math.max(1, Math.ceil(cells.length / 7))
     readonly property real gridW: weeks * cell + (weeks - 1) * gap
@@ -36,13 +31,6 @@ Item {
         return Qt.tint(Theme.level2, Qt.rgba(p.r, p.g, p.b, 0.2 + 0.8 * (level - 1) / 3));
     }
 
-    function place() {
-        if (!hoverItem)
-            return;
-        const p = hoverItem.mapToItem(null, 0, 0);
-        tipX = p.x + hoverItem.width / 2;
-        tipY = p.y;
-    }
 
     TextMetrics {
         id: dayMetrics
@@ -108,21 +96,7 @@ Item {
                 radius: 4
                 visible: !modelData.future
                 color: root.levelColor(modelData.level)
-                border.width: root.hoverIndex === sq.index ? 1 : 0
-                border.color: Theme.onSurfaceColor
 
-                HoverHandler {
-                    onHoveredChanged: {
-                        if (hovered) {
-                            root.hoverIndex = sq.index;
-                            root.hoverItem = sq;
-                            root.tipData = sq.modelData;
-                            root.place();
-                        } else if (root.hoverIndex === sq.index) {
-                            root.hoverIndex = -1;
-                        }
-                    }
-                }
             }
         }
     }
@@ -190,70 +164,4 @@ Item {
         }
     }
 
-    Rectangle {
-        id: tip
-        parent: Window.contentItem
-        z: 2000
-        readonly property bool on: root.hoverIndex >= 0 && root.tipData !== null
-        readonly property real wantW: Math.max(tipTitle.implicitWidth, tipDate.implicitWidth) + Theme.sp3 * 2
-        readonly property real wantH: tipCol.implicitHeight + Theme.sp2 * 2
-
-        width: wantW
-        height: wantH
-        x: Math.round(Math.max(8, Math.min(root.tipX - width / 2, (parent ? parent.width : 0) - width - 8)))
-        y: Math.round(root.tipY - height - 8 + (on ? 0 : 4))
-        radius: Theme.radiusSm
-        color: Theme.level4
-        border.width: 1
-        border.color: Theme.outlineVariant
-        opacity: on ? 1 : 0
-        visible: opacity > 0.01
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.durFast
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on y {
-            enabled: tip.on
-            NumberAnimation {
-                duration: Theme.durFast
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on x {
-            enabled: tip.on
-            NumberAnimation {
-                duration: Theme.durFast
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Column {
-            id: tipCol
-            x: Theme.sp3
-            y: Theme.sp2
-            spacing: 2
-
-            Text {
-                id: tipTitle
-                text: {
-                    const n = root.tipData ? root.tipData.count : 0;
-                    return n === 0 ? "No tests" : n + (n === 1 ? " test" : " tests");
-                }
-                color: Theme.onSurfaceColor
-                font.pixelSize: Theme.ui(14)
-            }
-
-            Text {
-                id: tipDate
-                text: root.tipData ? Qt.formatDate(new Date(root.tipData.date + "T00:00:00"), "ddd, d MMM yyyy") : ""
-                color: Theme.onSurfaceVariantColor
-                font.pixelSize: Theme.ui(12)
-            }
-        }
-    }
 }

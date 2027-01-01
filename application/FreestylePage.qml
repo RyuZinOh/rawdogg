@@ -111,6 +111,5 @@ FocusScope {
         x: Theme.sp8
         y: root.height - height - Theme.sp5
         visible: root.text.length === 0
-        onClicked: root.leave()
     }
 }

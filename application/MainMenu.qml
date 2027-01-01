@@ -171,16 +171,6 @@ FocusScope {
                     }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: root.current = entry.index
-                    onClicked: {
-                        root.current = entry.index;
-                        root.activate();
-                    }
-                }
             }
         }
     }

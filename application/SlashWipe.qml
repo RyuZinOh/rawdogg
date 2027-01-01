@@ -45,10 +45,6 @@ Item {
         fill: Theme.level1
     }
 
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-    }
 
     SequentialAnimation {
         id: anim

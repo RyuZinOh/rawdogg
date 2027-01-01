@@ -6,20 +6,12 @@ import rawdogg
 Item {
     id: root
 
-    readonly property bool hovered: area.containsMouse
-    property real pop: hovered ? 1 : 0
+    readonly property real pop: 0
 
-    signal clicked
 
     width: 190
     height: 58
 
-    Behavior on pop {
-        NumberAnimation {
-            duration: Theme.durMed
-            easing.type: Easing.OutBack
-        }
-    }
 
     Shape {
         preferredRendererType: Shape.CurveRenderer
@@ -65,11 +57,4 @@ Item {
         }
     }
 
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
-    }
 }

@@ -52,10 +52,6 @@ FocusScope {
         color: Qt.alpha(Theme.level0, 0.85)
     }
 
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-    }
 
     Item {
         id: panel
@@ -140,13 +136,6 @@ FocusScope {
                         font.italic: true
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: root.choice = option.index
-                        onClicked: root.pick(option.index)
-                    }
                 }
             }
         }

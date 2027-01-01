@@ -39,6 +39,5 @@ FocusScope {
     BackButton {
         x: root.width * 0.08
         y: root.height * 0.86
-        onClicked: root.back()
     }
 }
